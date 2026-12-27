@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { appendFileSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { findAgentMode, findAgentModel, prettyModelName } from './agent-model.ts'
+import { findAgentDetails, findAgentModel, prettyModelName } from './agent-model.ts'
 import { createAgentRegistry } from './agent-registry.ts'
 import { claudeProjectSlug } from './model-resolvers/claude.ts'
 import { lastModelIn } from './model-resolvers/session-files.ts'
@@ -114,7 +114,7 @@ describe('findAgentModel', () => {
     mkdirSync(dir, { recursive: true })
     const log = join(dir, 's.jsonl')
     const sources = { env: noEnv, home }
-    const mode = (): string | null => findAgentMode('claude', '/home/me/app', sources)
+    const mode = (): string | null => findAgentDetails('claude', '/home/me/app', sources).mode
     const marker = (kind: string): string => `{"type":"attachment","attachment":{"type":"ultra_effort_${kind}"}}\n`
     writeFileSync(log, '{"type":"assistant","message":{"model":"claude-opus-5-5"}}\n')
     assert.equal(mode(), null)
@@ -138,12 +138,71 @@ describe('findAgentModel', () => {
     const log = join(day, 'rollout-a.jsonl')
     writeFileSync(log, '{"type":"session_meta","payload":{"cwd":"/home/me/app"}}\n')
     const sources = { env: noEnv, home }
-    assert.equal(findAgentMode('codex', '/home/me/app', sources), null)
+    assert.equal(findAgentDetails('codex', '/home/me/app', sources).mode, null)
     for (const [effort, expected] of [['ultra', 'ultra'], ['persistent', 'persistent'], ['high', null]] as const) {
       appendFileSync(log, `{"type":"turn_context","payload":{"model":"gpt-6.2-sol","effort":"${effort}"}}\n`)
-      assert.equal(findAgentMode('codex', '/home/me/app', sources), expected)
+      assert.equal(findAgentDetails('codex', '/home/me/app', sources).mode, expected)
     }
-    assert.equal(findAgentMode('omp', '/home/me/app', sources), null)
+    assert.equal(findAgentDetails('omp', '/home/me/app', sources).mode, null)
+  })
+
+  it('sums each Claude reply once, as the log grows, and reads its effort', () => {
+    freshHome()
+    const dir = join(home, '.claude', 'projects', '-home-me-app')
+    mkdirSync(dir, { recursive: true })
+    const log = join(dir, 's.jsonl')
+    const details = () => findAgentDetails('claude', '/home/me/app', { env: noEnv, home })
+    const reply = (id: string, output: number, effort = 'high'): string => JSON.stringify({ type: 'assistant', effort, message: { id,
+      usage: { input_tokens: 10, cache_creation_input_tokens: 100, cache_read_input_tokens: 9_000_000, output_tokens: output } } }) + '\n'
+    writeFileSync(log, '{"type":"user"}\n')
+    assert.deepEqual(details(), { mode: null, effort: null, tokens: null })
+    // One reply spans two lines that repeat its usage; the higher figure counts.
+    appendFileSync(log, reply('a', 5) + reply('a', 40))
+    assert.equal(details().tokens, 150)
+    // A half-written line waits, and a quoted usage record never counts.
+    const next = reply('b', 90, 'xhigh')
+    appendFileSync(log, JSON.stringify({ type: 'user', content: reply('q', 7) }) + '\n' + next.slice(0, 60))
+    assert.deepEqual(details(), { mode: null, effort: 'high', tokens: 150 })
+    appendFileSync(log, next.slice(60))
+    assert.deepEqual(details(), { mode: null, effort: 'xhigh', tokens: 350 })
+    // A line longer than one read chunk does not stop the count.
+    appendFileSync(log, JSON.stringify({ type: 'user', content: 'x'.repeat(2_500_000) }) + '\n' + reply('c', 0))
+    assert.equal(details().tokens, 460)
+    // A new, shorter log starts from zero.
+    writeFileSync(log, reply('d', 1))
+    assert.equal(details().tokens, 111)
+    assert.equal(findAgentDetails('claude', '/home/me/app', { env: noEnv, home }, undefined, false).tokens, null)
+  })
+
+  it('takes the running total of Codex without its cache reads', () => {
+    freshHome()
+    const day = join(home, '.codex', 'sessions', '2026', '12', '27')
+    mkdirSync(day, { recursive: true })
+    const total = (input: number, cached: number, output: number): string => JSON.stringify({ type: 'event_msg', payload: {
+      type: 'token_count', info: { total_token_usage: { input_tokens: input, cached_input_tokens: cached, output_tokens: output, total_tokens: input + output } } } }) + '\n'
+    writeFileSync(join(day, 'rollout-a.jsonl'), '{"type":"session_meta","payload":{"cwd":"/home/me/app"}}\n' +
+      '{"type":"turn_context","payload":{"model":"gpt-6.2-sol","effort":"xhigh"}}\n' + total(100, 0, 5) + total(5000, 4000, 200))
+    assert.deepEqual(findAgentDetails('codex', '/home/me/app', { env: noEnv, home }), { mode: null, effort: 'xhigh', tokens: 1200 })
+  })
+
+  it('reads model, effort and tokens of Pi and OMP from their own folders', () => {
+    freshHome()
+    for (const [agent, folder, change, level, effort] of [
+      ['pi', '.pi', { provider: 'openai', modelId: 'gpt-6-luna' }, 'medium', 'medium'],
+      ['omp', '.omp', { model: 'openai/gpt-6.2-sol' }, 'off', null]
+    ] as const) {
+      const dir = join(home, folder, 'agent', 'sessions', '--home-me-app--')
+      mkdirSync(dir, { recursive: true })
+      const usage = { input: 20, output: 5, cacheRead: 9000, cacheWrite: 100, totalTokens: 9125 }
+      writeFileSync(join(dir, 's.jsonl'), [
+        { type: 'session', cwd: '/home/me/app' }, { type: 'model_change', ...change }, { type: 'thinking_level_change', thinkingLevel: level },
+        { type: 'message', id: '1', message: { role: 'assistant', usage } }, { type: 'message', id: '2', message: { role: 'assistant', usage } },
+        { type: 'model_usage', id: '3', usage }
+      ].map(entry => JSON.stringify(entry) + '\n').join(''))
+      const sources = { env: noEnv, home }
+      assert.deepEqual(findAgentDetails(agent, '/home/me/app', sources), { mode: null, effort, tokens: 250 })
+      assert.equal(findAgentModel(agent, '/home/me/app', sources), agent === 'pi' ? 'GPT-6 Luna' : 'GPT-6.2 Sol')
+    }
   })
 
   it('honours the config folder override', () => {
@@ -283,6 +342,12 @@ describe('findAgentModel', () => {
       content: '<USER_SETTINGS_CHANGE>\nThe user changed setting `Model Selection` from Gemini 3.8 Flash (High) to gemini-2.5-pro.\n</USER_SETTINGS_CHANGE>'
     }) + '\n')
     assert.equal(findAgentModel('antigravity', '/home/me/app', sources), 'Gemini 2.5 Pro')
+
+    for (const step_index of [2, 4]) {
+      appendFileSync(transcriptFile, JSON.stringify({ step_index, source: 'MODEL', type: 'PLANNER_RESPONSE',
+        input_tokens: 300, cache_read_tokens: 9000, output_tokens: 20 }) + '\n')
+    }
+    assert.deepEqual(findAgentDetails('antigravity', '/home/me/app', sources), { mode: null, effort: null, tokens: 640 })
   })
 
   it('ignores the settings-change phrase when it is only quoted in tool calls, tool output or thinking', () => {

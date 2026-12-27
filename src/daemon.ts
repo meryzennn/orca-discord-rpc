@@ -45,6 +45,7 @@ async function main(): Promise<void> {
     clientId: config.clientId,
     pollMs: config.pollMs,
     useUploadedArt: config.useUploadedArt,
+    showTokens: config.showTokens,
     registry: createAgentRegistry({ overrides: config.agents, log }),
     log
   })

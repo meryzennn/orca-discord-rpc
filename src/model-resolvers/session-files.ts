@@ -1,5 +1,6 @@
 import { closeSync, existsSync, fstatSync, openSync, readdirSync, readSync, statSync } from 'node:fs'
 import { basename, join } from 'node:path'
+import { isRecord } from '../type-guards.ts'
 
 /** Scan backwards in small blocks so long turns don't hide their model metadata. */
 export const TAIL_BYTES = 64 * 1024
@@ -111,4 +112,77 @@ function readSlice(path: string, end: 'head' | 'tail', bytes: number): string {
   } finally {
     closeSync(fd)
   }
+}
+
+const lastFound = new Map<string, { size: number; value: string | null }>()
+
+/**
+ * readLastModel for a rare record that may be missing or far back: a poll reads only what the
+ * append-only log gained since the last one. `name` separates different searches of one log.
+ */
+export function readLastRare(log: string, name: string, parse: (text: string) => string | null): string | null {
+  const key = `${name}:${log}`
+  const { size } = statSync(log)
+  const seen = lastFound.get(key)
+  const known = seen && seen.size <= size ? seen : null
+  const value = readLastModel(log, parse, known ? Math.max(0, known.size - MODEL_OVERLAP_BYTES) : 0) ?? known?.value ?? null
+  lastFound.set(key, { size, value })
+  return value
+}
+
+/** The first capture group of the last match. */
+export function lastMatch(pattern: RegExp): (text: string) => string | null {
+  return text => [...text.matchAll(pattern)].at(-1)?.[1] ?? null
+}
+
+const SUM_CHUNK_BYTES = 1024 * 1024
+
+/** Adds the named token fields of a usage record; a missing or invalid one counts as zero. */
+export function addTokens(usage: Record<string, unknown>, ...fields: string[]): number {
+  return fields.reduce((sum, name) => {
+    const value = usage[name]
+    return sum + (typeof value === 'number' && Number.isFinite(value) ? Math.max(0, value) : 0)
+  }, 0)
+}
+
+/** What has been summed so far, per log, so a poll reads only the lines added since the last one. */
+const sums = new Map<string, { offset: number; total: number; id: unknown; counted: number }>()
+
+/**
+ * Sums the usage of every reply in an append-only log. One reply can span several consecutive
+ * lines that repeat its usage under the same id; it counts once, at its highest figure.
+ */
+export function sumUsage(
+  log: string,
+  usageOf: (entry: Record<string, unknown>) => { id: unknown; tokens: number } | null
+): number | null {
+  const fd = openSync(log, 'r')
+  try {
+    const size = fstatSync(fd).size
+    let sum = sums.get(log)
+    if (!sum || sum.offset > size) sums.set(log, sum = { offset: 0, total: 0, id: null, counted: 0 })
+    let length = SUM_CHUNK_BYTES
+    while (sum.offset < size) {
+      const buffer = Buffer.alloc(Math.min(length, size - sum.offset))
+      const read = readSync(fd, buffer, 0, buffer.length, sum.offset)
+      const end = buffer.lastIndexOf(10, read - 1)
+      if (read === 0 || end < 0) {
+        // An unfinished last line waits for the next poll; a line longer than the chunk needs a bigger one.
+        if (read === 0 || sum.offset + read >= size) break
+        length *= 2
+        continue
+      }
+      for (const line of buffer.toString('utf8', 0, end).split('\n')) {
+        if (!line.includes('_tokens"') && !line.includes('"usage"')) continue
+        let entry: unknown
+        try { entry = JSON.parse(line) } catch { continue }
+        const usage = isRecord(entry) ? usageOf(entry) : null
+        if (usage === null) continue
+        if (usage.id === undefined || usage.id !== sum.id) { sum.id = usage.id; sum.counted = 0 }
+        if (usage.tokens > sum.counted) { sum.total += usage.tokens - sum.counted; sum.counted = usage.tokens }
+      }
+      sum.offset += end + 1
+    }
+    return sum.total || null
+  } finally { closeSync(fd) }
 }

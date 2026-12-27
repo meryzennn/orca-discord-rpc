@@ -79,3 +79,18 @@ it('preserves complete suffixes and graphemes inside both field limits', () => {
     assert.doesNotMatch(value, /[\uD800-\uDFFF]/u)
   }
 })
+
+it('shows the token count before the workspaces and the effort after the model', () => {
+  for (const [tokens, shown] of [
+    [950, '950 tokens · '], [1000, '1k tokens · '], [42_400, '42k tokens · '], [999_499, '999k tokens · '],
+    [999_500, '1M tokens · '], [3_240_000, '3.2M tokens · '], [0, ''], [null, ''], [NaN, '']
+  ] as const) {
+    assert.equal(composeText({ ...input, tokens }).state, `📁 sample · ${shown}2 workspaces`)
+  }
+  assert.equal(composeText({ ...input, projectName: null, tokens: 42_000 }).state, '42k tokens · 2 workspaces')
+  assert.equal(composeText({ ...input, effort: 'high' }).iconText, 'selected-model · high')
+  assert.equal(composeText({ ...input, model: null, effort: 'high' }).iconText, 'Codex')
+  const long = composeText({ ...input, projectName: 'p'.repeat(300), model: 'm'.repeat(300), effort: 'high', tokens: 42_000 })
+  assert.ok(long.state.length <= 128 && long.state.endsWith(' · 42k tokens · 2 workspaces'))
+  assert.ok(long.iconText.length <= 128 && long.iconText.endsWith(' · high'))
+})

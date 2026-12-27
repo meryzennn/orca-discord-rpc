@@ -14,6 +14,8 @@ export type AppConfig = {
   pollMs: number
   /** True once the bundled PNGs are uploaded to the Discord application under matching keys. */
   useUploadedArt: boolean
+  /** False hides the token count. */
+  showTokens: boolean
   /** The raw `agents` map from config.json; the agent registry validates it. */
   agents?: unknown
 }
@@ -22,6 +24,7 @@ export type ConfigFile = {
   clientId?: unknown
   pollMs?: unknown
   useUploadedArt?: unknown
+  showTokens?: unknown
   agents?: unknown
   /** Read only by the Orca plugin, to copy a pre-plugin value into Orca's settings once. */
   incognito?: unknown
@@ -63,7 +66,7 @@ export function loadConfig(options: LoadConfigOptions = {}): AppConfig {
   const useUploadedArt =
     env.ORCA_DISCORD_UPLOADED_ART === '1' || file?.useUploadedArt === true
 
-  return { clientId, pollMs: readPollMs(file?.pollMs), useUploadedArt, agents: file?.agents }
+  return { clientId, pollMs: readPollMs(file?.pollMs), useUploadedArt, showTokens: file?.showTokens !== false, agents: file?.agents }
 }
 
 /**

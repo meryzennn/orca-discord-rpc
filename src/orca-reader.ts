@@ -10,9 +10,9 @@ import {
   activityCounts
 } from './orca-state.ts'
 import type { PresenceState } from './presence-controller.ts'
-import { findAgentMode, findAgentModel } from './agent-model.ts'
+import { findAgentDetails, findAgentModel } from './agent-model.ts'
+import type { AgentDetails } from './model-resolvers/types.ts'
 import { agentStatus } from './agent-status.ts'
-import type { AgentStatus } from './presence-format.ts'
 
 const ORCA_TIMEOUT_MS = 10_000
 
@@ -69,7 +69,7 @@ export async function readPresenceState(
   runWorktreePs: () => Promise<string> = runOrcaWorktreePs,
   resolveRepoUrl?: (path: string) => Promise<string | null>,
   findModel: (agentType: string | null, worktreePath: string | null) => string | null = findAgentModel,
-  findMode: (agentType: string | null, worktreePath: string | null) => AgentStatus | null = findAgentMode
+  findDetails: (agentType: string | null, worktreePath: string | null) => AgentDetails = findAgentDetails
 ): Promise<PresenceState | null> {
   const worktrees = parseWorktreePs(await runWorktreePs())
   if (worktrees === null) return null
@@ -77,13 +77,16 @@ export async function readPresenceState(
   const path = typeof active?.path === 'string' ? active.path : null
   const featured = featuredAgent(active)
   const agentType = typeof featured?.agentType === 'string' ? featured.agentType : null
+  const details = agentType === null ? null : findDetails(agentType, path)
   return {
     projectName: projectNameFor(active),
     // Why the agent type and not a label: the builder owns naming and art for it.
     agentType,
     model: agentType === null ? null : findModel(agentType, path),
     ...activityCounts(worktrees),
-    status: agentStatus(featured, featured?.state === 'working' ? findMode(agentType, path) : null),
+    status: agentStatus(featured, details?.mode ?? null),
+    effort: details?.effort ?? null,
+    tokens: details?.tokens ?? null,
     branchName: branchNameFor(active),
     ...(resolveRepoUrl ? { repoUrl: path ? await resolveRepoUrl(path) : null } : {})
   }

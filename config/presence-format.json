@@ -18,6 +18,7 @@
   "artBaseUrl": "https://raw.githubusercontent.com/meryzennn/orca-discord-rpc/v0.5.0/assets",
   "workspaceOne": "workspace",
   "workspaceMany": "workspaces",
+  "tokens": "tokens",
   "privateProject": "Private Project",
   "repositoryButton": "View Repository",
   "branchFallback": "Branch"

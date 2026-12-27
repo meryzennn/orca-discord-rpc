@@ -118,7 +118,8 @@
       "name": "MiniMax Code"
     },
     "pi": {
-      "name": "Pi"
+      "name": "Pi",
+      "modelResolver": "pi"
     },
     "prime-agent": {
       "name": "Prime Agent"

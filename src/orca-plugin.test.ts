@@ -99,7 +99,7 @@ function harness(values: Record<string, unknown> = {}, legacy: ConfigFile | null
     publishStatus = onStatus
     signal = abort
     return createPluginSession({
-      config: { clientId: DEFAULT_CLIENT_ID, pollMs: DEFAULT_POLL_MS, useUploadedArt: false },
+      config: { clientId: DEFAULT_CLIENT_ID, pollMs: DEFAULT_POLL_MS, useUploadedArt: false, showTokens: true },
       enabled, incognito, onStatus, log: orca.log, scheduleInterval: () => () => {},
       readState: async () => {
         stateReads += 1

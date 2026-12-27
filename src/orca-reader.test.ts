@@ -22,7 +22,7 @@ it('keeps absent selection empty without losing valid background totals', async 
     )
     assert.deepEqual(state, {
       projectName: null, agentType: null, model: null,
-      runningAgentCount, activeWorkspaceCount, status: 'idle', branchName: null, repoUrl: null
+      runningAgentCount, activeWorkspaceCount, status: 'idle', effort: null, tokens: null, branchName: null, repoUrl: null
     })
   }
 })
@@ -75,7 +75,7 @@ it('hides a sleeping selected workspace and ignores sleeping background workspac
   )
   assert.deepEqual(state, {
     projectName: null, agentType: null, model: null,
-    runningAgentCount: 1, activeWorkspaceCount: 1, status: 'idle', branchName: null, repoUrl: null
+    runningAgentCount: 1, activeWorkspaceCount: 1, status: 'idle', effort: null, tokens: null, branchName: null, repoUrl: null
   })
 })
 

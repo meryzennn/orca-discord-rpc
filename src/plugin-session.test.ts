@@ -39,7 +39,7 @@ function harness(options: {
   let tick: (() => void) | null = null
   let generation = 0
   const session = createPluginSession({
-    config: { clientId: DEFAULT_CLIENT_ID, pollMs: DEFAULT_POLL_MS, useUploadedArt: false },
+    config: { clientId: DEFAULT_CLIENT_ID, pollMs: DEFAULT_POLL_MS, useUploadedArt: false, showTokens: true },
     enabled: options.enabled ?? true,
     incognito: options.incognito ?? true,
     readState: async () => { reads += 1; return options.readState ? options.readState() : state },
@@ -377,7 +377,7 @@ function loginHarness() {
     }
   }))
   const session = createPluginSession({
-    config: { clientId: DEFAULT_CLIENT_ID, pollMs: DEFAULT_POLL_MS, useUploadedArt: false },
+    config: { clientId: DEFAULT_CLIENT_ID, pollMs: DEFAULT_POLL_MS, useUploadedArt: false, showTokens: true },
     enabled: true, incognito: false, readState: async () => state,
     transport, onStatus: () => {}, log: () => {}, scheduleInterval: () => () => {}
   })
@@ -507,7 +507,7 @@ it('reuses one owned client across repeated acknowledged privacy changes', async
     }
   })
   const session = createPluginSession({
-    config: { clientId: DEFAULT_CLIENT_ID, pollMs: DEFAULT_POLL_MS, useUploadedArt: false },
+    config: { clientId: DEFAULT_CLIENT_ID, pollMs: DEFAULT_POLL_MS, useUploadedArt: false, showTokens: true },
     enabled: true, incognito: false, readState: async () => state,
     transport, onStatus: () => {}, log: () => {}, scheduleInterval: () => () => {}
   })
@@ -566,7 +566,7 @@ it('publishes the safe teardown error without sending the private activity', asy
     }
   }))
   const session = createPluginSession({
-    config: { clientId: DEFAULT_CLIENT_ID, pollMs: DEFAULT_POLL_MS, useUploadedArt: false },
+    config: { clientId: DEFAULT_CLIENT_ID, pollMs: DEFAULT_POLL_MS, useUploadedArt: false, showTokens: true },
     enabled: true, incognito: false, readState: async () => state,
     transport, onStatus: status => { statuses.push(status) }, log: message => { logs.push(message) },
     scheduleInterval: () => () => {}
@@ -611,7 +611,7 @@ it('recovers on the scheduled poll after a failed privacy reconnect without anot
     }
   })
   const session = createPluginSession({
-    config: { clientId: DEFAULT_CLIENT_ID, pollMs: DEFAULT_POLL_MS, useUploadedArt: false },
+    config: { clientId: DEFAULT_CLIENT_ID, pollMs: DEFAULT_POLL_MS, useUploadedArt: false, showTokens: true },
     enabled: true, incognito: false, readState: async () => ({ ...state, agentType: 'codex', model: 'GPT-6.1 Sol' }),
     transport, onStatus: status => { statuses.push(status) }, log: () => {},
     scheduleInterval: (callback, ms) => {

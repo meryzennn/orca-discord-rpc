@@ -44,3 +44,9 @@ describe('loadConfig', () => {
     assert.equal(config.clientId, DEFAULT_CLIENT_ID)
   })
 })
+
+it('shows tokens unless the config file turns them off', () => {
+  for (const [showTokens, expected] of [[undefined, true], ['no', true], [true, true], [false, false]] as const) {
+    assert.equal(loadConfig({ env: {}, readConfigFile: () => ({ showTokens }) }).showTokens, expected)
+  }
+})

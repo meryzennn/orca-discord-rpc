@@ -1,8 +1,7 @@
 import { homedir } from 'node:os'
 import { builtinRegistry, type AgentRegistry } from './agent-registry.ts'
-import { modelResolverFor, modeResolverFor } from './model-resolvers/index.ts'
-import type { AgentModelSources } from './model-resolvers/types.ts'
-import type { AgentStatus } from './presence-format.ts'
+import { detailResolverFor, modelResolverFor } from './model-resolvers/index.ts'
+import type { AgentDetails, AgentModelSources } from './model-resolvers/types.ts'
 
 /**
  * The model an agent is running. Orca does not report it, so the resolver the registry names
@@ -43,20 +42,31 @@ export function findAgentModel(
   }
 }
 
-/** The special mode a working agent runs in, such as Ultracode, from the same session logs as the model. */
-export function findAgentMode(
+/** Orca's own pattern for an effort level. */
+const EFFORT_LEVEL = /^[a-z][a-z0-9-]{0,31}$/
+/** Levels that say nothing about how hard the agent thinks. */
+const NO_EFFORT = new Set(['none', 'off', 'default'])
+
+/** The mode, effort and token count of an agent, from the same session logs as the model. */
+export function findAgentDetails(
   agentType: string | null,
   worktreePath: string | null,
   sources: AgentModelSources = defaultSources,
-  registry: AgentRegistry = builtinRegistry
-): AgentStatus | null {
-  if (!agentType || !worktreePath) return null
-  const { modelResolver } = registry.resolve(agentType)
+  registry: AgentRegistry = builtinRegistry,
+  showTokens = true
+): AgentDetails {
+  const id = agentType && worktreePath ? registry.resolve(agentType).modelResolver : null
+  let found: Partial<AgentDetails> = {}
   try {
-    return modelResolver === null ? null : modeResolverFor(modelResolver)?.(worktreePath, sources) ?? null
+    if (id !== null) found = detailResolverFor(id)?.(worktreePath!, sources) ?? {}
   } catch {
     // Why silent: the model lookup reads the same log and already reports the failure.
-    return null
+  }
+  const { mode = null, effort = null, tokens = null } = found
+  return {
+    mode,
+    effort: effort !== null && EFFORT_LEVEL.test(effort) && !NO_EFFORT.has(effort) ? effort : null,
+    tokens: showTokens ? tokens : null
   }
 }
 
