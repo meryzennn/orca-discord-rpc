@@ -32,7 +32,7 @@ it('updates the published plugin through literal CLI arguments and validates eac
       pluginKey: 'meryzennn.discord-presence', status, version: '0.3.0'
     } }))
     try {
-      assert.deepEqual(await updateInstalledPlugin('Orca & literal.exe', 'cli entry.js'), { status, version: '0.3.0' })
+      assert.deepEqual(await updateInstalledPlugin('Orca & literal.exe', ['cli entry.js']), { status, version: '0.3.0' })
     } finally { restore() }
   }
 })
@@ -48,7 +48,7 @@ it('explains unsupported Orca, approval and missing-install cases without approv
   ] as const) {
     const restore = fakeCli(JSON.stringify({ ok: false, error: { code, message } }), true)
     try {
-      await assert.rejects(updateInstalledPlugin('Orca & literal.exe', 'cli entry.js'), error => {
+      await assert.rejects(updateInstalledPlugin('Orca & literal.exe', ['cli entry.js']), error => {
         assert.ok(error instanceof Error)
         assert.match(error.message, expected)
         assert.ok(!error.message.includes('private'))
@@ -67,7 +67,7 @@ it('does not claim success for malformed, mismatched or failed updater responses
     [JSON.stringify({ ok: true, result: { pluginKey: 'meryzennn.discord-presence', status: 'updated', version: '1.0.0' } }), true]
   ] as const) {
     const restore = fakeCli(stdout, failed)
-    try { await assert.rejects(updateInstalledPlugin('Orca & literal.exe', 'cli entry.js')) }
+    try { await assert.rejects(updateInstalledPlugin('Orca & literal.exe', ['cli entry.js'])) }
     finally { restore() }
   }
 })

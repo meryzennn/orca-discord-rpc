@@ -31,17 +31,17 @@ export function pluginCliEnv(env: NodeJS.ProcessEnv, platform: NodeJS.Platform, 
   }
 }
 
-export function runOrcaWorktreePs(command: string = ORCA_COMMAND, nodeEntry?: string, signal?: AbortSignal): Promise<string> {
+export function runOrcaWorktreePs(command: string = ORCA_COMMAND, cliArgs: string[] = [], signal?: AbortSignal): Promise<string> {
   return new Promise((resolve, reject) => {
     execFile(
       command,
-      [...(nodeEntry ? [nodeEntry] : []), 'worktree', 'ps', '--json'],
+      [...cliArgs, 'worktree', 'ps', '--json'],
       {
         timeout: ORCA_TIMEOUT_MS,
         windowsHide: true,
         maxBuffer: 8 * 1024 * 1024,
         signal,
-        env: nodeEntry ? pluginCliEnv(process.env, process.platform, homedir()) : process.env
+        env: cliArgs.length ? pluginCliEnv(process.env, process.platform, homedir()) : process.env
       },
       (error, stdout, stderr) => {
         if (error) {

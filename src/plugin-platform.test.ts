@@ -1,6 +1,6 @@
 import { it } from 'node:test'
 import assert from 'node:assert/strict'
-import { resolveBundledCliEntry, pluginDiscordPaths } from './plugin-platform.ts'
+import { bundledCliArgs, pluginDiscordPaths } from './plugin-platform.ts'
 
 it('resolves the bundled Node CLI from all desktop layouts', () => {
   const cases: [NodeJS.Platform, string, string][] = [
@@ -11,11 +11,21 @@ it('resolves the bundled Node CLI from all desktop layouts', () => {
     ['linux', '/tmp/.mount_OrcaABC/orca', '/tmp/.mount_OrcaABC/resources/app.asar.unpacked/out/cli/index.js']
   ]
   for (const [platform, executable, expected] of cases) {
-    assert.equal(resolveBundledCliEntry(executable, platform, path => path === expected), expected)
+    assert.deepEqual(bundledCliArgs(executable, platform, false, path => path === expected), [expected])
   }
-  assert.throws(() => resolveBundledCliEntry('/opt/Orca/orca', 'linux', () => false), /bundled Orca CLI entry/)
-  assert.throws(() => resolveBundledCliEntry('/usr/bin/node', 'darwin', () => true), /app bundle/)
-  assert.throws(() => resolveBundledCliEntry('/opt/Orca/orca', 'freebsd', () => true), /Unsupported/)
+  assert.throws(() => bundledCliArgs('/opt/Orca/orca', 'linux', false, () => false), /bundled Orca CLI entry/)
+  assert.throws(() => bundledCliArgs('/usr/bin/node', 'darwin', false, () => true), /app bundle/)
+  assert.throws(() => bundledCliArgs('/opt/Orca/orca', 'freebsd', false, () => true), /Unsupported/)
+})
+
+it('uses the CLI built into the Bun runtime wherever Orca stores that executable', () => {
+  for (const [platform, executable] of [
+    ['win32', 'C:/Tools/Orca/resources/runtime/bun-aot/orca-runtime.exe'],
+    ['darwin', '/Users/me/Library/Application Support/orca/orca-runtime'],
+    ['linux', '/home/me/.config/orca/orca-runtime']
+  ] as const) {
+    assert.deepEqual(bundledCliArgs(executable, platform, true, () => false), ['--orca-internal-child', 'cli'])
+  }
 })
 
 it('uses Windows pipes and macOS Unix sockets', () => {

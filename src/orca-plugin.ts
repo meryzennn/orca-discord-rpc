@@ -9,7 +9,7 @@ import { readPresenceState, runOrcaWorktreePs } from './orca-reader.ts'
 import { readRepoUrl } from './git-remote.ts'
 import { createPluginSession, type PluginSession } from './plugin-session.ts'
 import type { PresenceRuntimeStatus } from './runtime.ts'
-import { resolveBundledCliEntry, pluginDiscordPaths } from './plugin-platform.ts'
+import { bundledCliArgs, pluginDiscordPaths } from './plugin-platform.ts'
 import { updateInstalledPlugin, type PluginUpdateResult } from './update.ts'
 
 type Disposable = { dispose(): void }
@@ -31,7 +31,7 @@ export function createPluginLifecycle(
   startSession: (enabled: boolean, incognito: boolean, signal: AbortSignal,
     onStatus: (status: PresenceRuntimeStatus) => void) => PluginSession,
   updatePlugin: () => Promise<PluginUpdateResult> = () => updateInstalledPlugin(
-    process.execPath, resolveBundledCliEntry(process.execPath, process.platform))
+    process.execPath, bundledCliArgs(process.execPath, process.platform))
 ): { activate(): Promise<void>; deactivate(): Promise<void> } {
   const readerAbort = new AbortController()
   const report = (error: unknown): void => orca.log(error instanceof Error ? error.message : String(error))
@@ -154,7 +154,7 @@ export default async function activate(orca: PluginApi): Promise<void> {
   const legacy = readConfigFile(configPath(), log)
   const config = loadConfig({ env: {}, readConfigFile: () => legacy })
   const registry = createAgentRegistry({ overrides: config.agents, log })
-  const cliEntry = resolveBundledCliEntry(process.execPath, process.platform)
+  const cliArgs = bundledCliArgs(process.execPath, process.platform)
   const uid = process.getuid?.()
   const runtimeDirectory = process.platform === 'linux'
     ? process.env.XDG_RUNTIME_DIR || (uid === undefined ? undefined : `/run/user/${uid}`)
@@ -163,11 +163,11 @@ export default async function activate(orca: PluginApi): Promise<void> {
   const current = createPluginLifecycle(orca, legacy, (enabled, incognito, signal, onStatus) => createPluginSession({
     config, registry, enabled, incognito, onStatus, log,
     readState: () => readPresenceState(
-      () => runOrcaWorktreePs(process.execPath, cliEntry, signal), path => readRepoUrl(path, signal),
+      () => runOrcaWorktreePs(process.execPath, cliArgs, signal), path => readRepoUrl(path, signal),
       (agentType, path) => findAgentModel(agentType, path, undefined, registry)
     ),
     transport: createDiscordPresence(config.clientId, clientId => createDiscordIpcClient(clientId, paths))
-  }), () => updateInstalledPlugin(process.execPath, cliEntry))
+  }), () => updateInstalledPlugin(process.execPath, cliArgs))
   lifecycle = current
   await current.activate()
 }

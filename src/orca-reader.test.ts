@@ -243,7 +243,7 @@ it('runs a Node entry with literal argv and Electron Node mode', async () => {
   try {
     const entry = join(directory, 'cli & literal entry.cjs')
     await writeFile(entry, 'console.log(JSON.stringify({ argv: process.argv.slice(2), nodeMode: process.env.ELECTRON_RUN_AS_NODE }))')
-    assert.deepEqual(JSON.parse(await runOrcaWorktreePs(process.execPath, entry)), {
+    assert.deepEqual(JSON.parse(await runOrcaWorktreePs(process.execPath, [entry])), {
       argv: ['worktree', 'ps', '--json'], nodeMode: '1'
     })
   } finally {
@@ -258,7 +258,7 @@ it('aborts an outstanding CLI child and rejects with AbortError', async () => {
     const entry = join(directory, 'waiting.cjs')
     const ready = join(directory, 'pid')
     await writeFile(entry, `require('node:fs').writeFileSync(${JSON.stringify(ready)}, String(process.pid)); setInterval(() => {}, 1000)`)
-    const running = runOrcaWorktreePs(process.execPath, entry, controller.signal)
+    const running = runOrcaWorktreePs(process.execPath, [entry], controller.signal)
     const rejected = assert.rejects(running, { name: 'AbortError', code: 'ABORT_ERR' })
     let pid = 0
     for (let attempt = 0; attempt < 500 && !pid; attempt += 1) {

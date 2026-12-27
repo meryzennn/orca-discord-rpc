@@ -10,7 +10,8 @@ import { tmpdir } from "node:os";
 // src/plugin-platform.ts
 import { existsSync } from "node:fs";
 import { win32, posix } from "node:path";
-function resolveBundledCliEntry(executable, platform2, exists = existsSync) {
+function bundledCliArgs(executable, platform2, bunRuntime = "bun" in process.versions, exists = existsSync) {
+  if (bunRuntime) return ["--orca-internal-child", "cli"];
   const path = platform2 === "win32" ? win32 : posix;
   let resources;
   if (platform2 === "darwin") {
@@ -25,7 +26,7 @@ function resolveBundledCliEntry(executable, platform2, exists = existsSync) {
   }
   const entry = path.join(resources, "app.asar.unpacked", "out", "cli", "index.js");
   if (!exists(entry)) throw new Error("Could not locate the bundled Orca CLI entry");
-  return entry;
+  return [entry];
 }
 function pluginDiscordPaths(platform2, temporaryDirectory, runtimeDirectory) {
   if (platform2 === "win32") {
@@ -1111,17 +1112,17 @@ function pluginCliEnv(env, platform2, userHome) {
     ...platform2 === "win32" && env.APPDATA === void 0 ? { APPDATA: win322.join(userHome, "AppData", "Roaming") } : {}
   };
 }
-function runOrcaWorktreePs(command = ORCA_COMMAND, nodeEntry, signal) {
+function runOrcaWorktreePs(command = ORCA_COMMAND, cliArgs = [], signal) {
   return new Promise((resolve, reject) => {
     execFile(
       command,
-      [...nodeEntry ? [nodeEntry] : [], "worktree", "ps", "--json"],
+      [...cliArgs, "worktree", "ps", "--json"],
       {
         timeout: ORCA_TIMEOUT_MS,
         windowsHide: true,
         maxBuffer: 8 * 1024 * 1024,
         signal,
-        env: nodeEntry ? pluginCliEnv(process.env, process.platform, homedir3()) : process.env
+        env: cliArgs.length ? pluginCliEnv(process.env, process.platform, homedir3()) : process.env
       },
       (error2, stdout, stderr) => {
         if (error2) {
@@ -1729,9 +1730,9 @@ function run(command, args, options = {}) {
     }, (error2, stdout) => resolve({ error: error2, stdout }));
   });
 }
-async function updateInstalledPlugin(command, nodeEntry) {
+async function updateInstalledPlugin(command, cliArgs) {
   const pluginKey = "meryzennn.discord-presence";
-  const { error: error2, stdout } = await run(command, [nodeEntry, "plugin", "update", pluginKey, "--json"], {
+  const { error: error2, stdout } = await run(command, [...cliArgs, "plugin", "update", pluginKey, "--json"], {
     env: pluginCliEnv(process.env, process.platform, homedir4())
   });
   const unconfirmed = "Could not confirm the RPC update. Check Orca Settings > Plugins.";
@@ -1768,7 +1769,7 @@ async function updateInstalledPlugin(command, nodeEntry) {
 // src/orca-plugin.ts
 function createPluginLifecycle(orca, legacy, startSession, updatePlugin = () => updateInstalledPlugin(
   process.execPath,
-  resolveBundledCliEntry(process.execPath, process.platform)
+  bundledCliArgs(process.execPath, process.platform)
 )) {
   const readerAbort = new AbortController();
   const report = (error2) => orca.log(error2 instanceof Error ? error2.message : String(error2));
@@ -1896,7 +1897,7 @@ async function activate(orca) {
   const legacy = readConfigFile(configPath(), log);
   const config = loadConfig({ env: {}, readConfigFile: () => legacy });
   const registry = createAgentRegistry({ overrides: config.agents, log });
-  const cliEntry = resolveBundledCliEntry(process.execPath, process.platform);
+  const cliArgs = bundledCliArgs(process.execPath, process.platform);
   const uid = process.getuid?.();
   const runtimeDirectory = process.platform === "linux" ? process.env.XDG_RUNTIME_DIR || (uid === void 0 ? void 0 : `/run/user/${uid}`) : void 0;
   const paths = pluginDiscordPaths(process.platform, tmpdir2(), runtimeDirectory);
@@ -1908,12 +1909,12 @@ async function activate(orca) {
     onStatus,
     log,
     readState: () => readPresenceState(
-      () => runOrcaWorktreePs(process.execPath, cliEntry, signal),
+      () => runOrcaWorktreePs(process.execPath, cliArgs, signal),
       (path) => readRepoUrl(path, signal),
       (agentType, path) => findAgentModel(agentType, path, void 0, registry)
     ),
     transport: createDiscordPresence(config.clientId, (clientId) => createDiscordIpcClient(clientId, paths))
-  }), () => updateInstalledPlugin(process.execPath, cliEntry));
+  }), () => updateInstalledPlugin(process.execPath, cliArgs));
   lifecycle = current;
   await current.activate();
 }
