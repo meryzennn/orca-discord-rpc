@@ -1,7 +1,7 @@
 import { tmpdir } from 'node:os'
 import { createDiscordIpcClient } from './discord-ipc.ts'
 import { createAgentRegistry } from './agent-registry.ts'
-import { findAgentModel } from './agent-model.ts'
+import { findAgentMode, findAgentModel } from './agent-model.ts'
 import { loadConfig, readConfigFile, type ConfigFile } from './config.ts'
 import { configPath } from './paths.ts'
 import { createDiscordPresence } from './discord.ts'
@@ -164,7 +164,8 @@ export default async function activate(orca: PluginApi): Promise<void> {
     config, registry, enabled, incognito, onStatus, log,
     readState: () => readPresenceState(
       () => runOrcaWorktreePs(process.execPath, cliArgs, signal), path => readRepoUrl(path, signal),
-      (agentType, path) => findAgentModel(agentType, path, undefined, registry)
+      (agentType, path) => findAgentModel(agentType, path, undefined, registry),
+      (agentType, path) => findAgentMode(agentType, path, undefined, registry)
     ),
     transport: createDiscordPresence(config.clientId, clientId => createDiscordIpcClient(clientId, paths))
   }), () => updateInstalledPlugin(process.execPath, cliArgs))

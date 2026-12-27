@@ -1,7 +1,8 @@
 import { homedir } from 'node:os'
 import { builtinRegistry, type AgentRegistry } from './agent-registry.ts'
-import { modelResolverFor } from './model-resolvers/index.ts'
+import { modelResolverFor, modeResolverFor } from './model-resolvers/index.ts'
 import type { AgentModelSources } from './model-resolvers/types.ts'
+import type { AgentStatus } from './presence-format.ts'
 
 /**
  * The model an agent is running. Orca does not report it, so the resolver the registry names
@@ -38,6 +39,23 @@ export function findAgentModel(
     const code = error instanceof Error && 'code' in error && typeof error.code === 'string' ? error.code : 'error'
     registry.noteOnce(`model:${agentType}:${code}`,
       `Model lookup for agent ${JSON.stringify(agentType.slice(0, 64))} failed (${code}); showing the agent name instead.`)
+    return null
+  }
+}
+
+/** The special mode a working agent runs in, such as Ultracode, from the same session logs as the model. */
+export function findAgentMode(
+  agentType: string | null,
+  worktreePath: string | null,
+  sources: AgentModelSources = defaultSources,
+  registry: AgentRegistry = builtinRegistry
+): AgentStatus | null {
+  if (!agentType || !worktreePath) return null
+  const { modelResolver } = registry.resolve(agentType)
+  try {
+    return modelResolver === null ? null : modeResolverFor(modelResolver)?.(worktreePath, sources) ?? null
+  } catch {
+    // Why silent: the model lookup reads the same log and already reports the failure.
     return null
   }
 }

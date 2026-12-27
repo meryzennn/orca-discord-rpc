@@ -185,12 +185,12 @@ it('retries an unacknowledged bare activity and respects disabled startup', asyn
   }
 })
 
-it('omits unused large artwork from plugin push logs', async () => {
+it('names the status scene in plugin push logs', async () => {
   const h = harness()
   try {
     await h.session.refresh()
     assert.deepEqual(h.logs.filter(line => line.startsWith('pushed:')), [
-      'pushed: Oh My Pi · 1 agent · Working | 📁 Private Project · 1 workspace'
+      `pushed: Oh My Pi · 1 agent · Working | 📁 Private Project · 1 workspace | art=${h.pushed[0]?.largeImageUrl}`
     ])
     assert.ok(h.pushed[0]?.smallImageUrl)
   } finally {

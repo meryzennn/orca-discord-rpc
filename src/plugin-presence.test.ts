@@ -7,10 +7,9 @@ const base = {
   projectName: 'sample', agentType: 'claude', runningAgentCount: 2, activeWorkspaceCount: 1,
   branchName: 'feature/work', startedAt: new Date('2026-11-06T00:00:00Z'), useUploadedArt: true
 }
-const CLAUDE_FAVICON = 'https://raw.githubusercontent.com/lobehub/lobe-icons/master/packages/static-png/dark/claude-color.png'
+const ART = 'https://raw.githubusercontent.com/meryzennn/orca-discord-rpc/v0.5.0/assets'
 /** With the u flag this matches only an unpaired surrogate, i.e. a character cut in half. */
 const LONE_SURROGATE = /[\uD800-\uDFFF]/u
-const ORCA_FAVICON = 'https://www.google.com/s2/favicons?domain=onorca.dev&sz=256'
 
 describe('card layout', () => {
   it('puts agent, other panes and status on line 1 and the folder on line 2', () => {
@@ -86,7 +85,7 @@ describe('Incognito', () => {
         const activity = buildPluginActivity({ ...base, incognito, useUploadedArt,
           model: ' Claude\n Opus 5.5 ', repoUrl: 'https://github.com/owner/repo' })
         assert.equal(activity.smallImageKey, useUploadedArt ? 'claude' : undefined)
-        assert.equal(activity.smallImageUrl, useUploadedArt ? undefined : CLAUDE_FAVICON)
+        assert.equal(activity.smallImageUrl, useUploadedArt ? undefined : `${ART}/icons/working.gif`)
         assert.equal(activity.smallImageText, 'Claude Opus 5.5')
         assert.equal(activity.state, incognito ? '📁 Private Project · 1 workspace' : '📁 sample · 1 workspace')
         assert.equal(activity.buttons?.[0]?.label, incognito ? undefined : 'View Repository')
@@ -101,22 +100,31 @@ describe('agent icon and tooltip', () => {
     assert.equal(buildPluginActivity({ ...base, agentType: 'codex', model: 'GPT-6.1 Sol' }).smallImageText, 'GPT-6.1 Sol')
   })
 
-  it('uses a public image for an agent without an uploaded asset', () => {
+  it('shows the scene and badge of the status', () => {
+    const activity = buildPluginActivity({ ...base, useUploadedArt: false, status: 'waiting' })
+    assert.equal(activity.details, 'Claude · 2 agents · Your turn')
+    assert.equal(activity.largeImageUrl, `${ART}/status/waiting.gif`)
+    assert.equal(activity.largeImageKey, undefined)
+    assert.equal(activity.largeImageText, 'Orca')
+    assert.equal(activity.smallImageUrl, `${ART}/icons/waiting.gif`)
+  })
+
+  it('uses the status badge for an agent without an uploaded asset', () => {
     const activity = buildPluginActivity({ ...base, agentType: 'cursor' })
     assert.equal(activity.smallImageKey, undefined)
-    assert.equal(activity.smallImageUrl, 'https://www.google.com/s2/favicons?domain=cursor.com&sz=256')
+    assert.equal(activity.smallImageUrl, `${ART}/icons/working.gif`)
     assert.equal(activity.smallImageText, 'Cursor')
   })
 
-  it('gives an unknown agent a generated name, the Orca icon and the name as tooltip', () => {
+  it('gives an unknown agent a generated name, the status badge and the name as tooltip', () => {
     const uploaded = buildPluginActivity({ ...base, agentType: 'new-agent' })
     assert.equal(uploaded.details, 'New Agent · 2 agents · Working')
-    assert.equal(uploaded.smallImageKey, 'orca')
-    assert.equal(uploaded.smallImageUrl, undefined)
+    assert.equal(uploaded.smallImageKey, undefined)
+    assert.equal(uploaded.smallImageUrl, `${ART}/icons/working.gif`)
     assert.equal(uploaded.smallImageText, 'New Agent')
     const plain = buildPluginActivity({ ...base, agentType: 'new-agent', useUploadedArt: false })
     assert.equal(plain.smallImageKey, undefined)
-    assert.equal(plain.smallImageUrl, ORCA_FAVICON)
+    assert.equal(plain.smallImageUrl, `${ART}/icons/working.gif`)
   })
 
   it('has no small icon when no agent is open', () => {

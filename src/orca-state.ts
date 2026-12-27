@@ -2,6 +2,8 @@
 export type OrcaAgent = {
   state?: string
   agentType?: string
+  /** The tool of the current turn; null until the turn uses one. */
+  toolName?: string | null
   hasLivePty?: boolean
   stateStartedAt?: number
   updatedAt?: number

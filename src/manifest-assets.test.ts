@@ -67,9 +67,17 @@ it('keeps the manifest cover inside Orca cover limits and out of the screenshot 
   assert.ok(!(manifest.screenshots ?? []).some(shot => shot.path === manifest.cover?.path), 'cover repeated as a screenshot')
 })
 
+it('keeps the manifest icon inside Orca icon limits', () => {
+  const manifest = JSON.parse(readFileSync(join(ROOT, 'orca-plugin.json'), 'utf8')) as { icon: string }
+  const bytes = readFileSync(join(ROOT, manifest.icon))
+  const { width, height } = imageSize(bytes)
+  assert.ok(manifest.icon.endsWith('.png') && bytes.length <= 256 * 1024)
+  assert.ok(width === height && width >= 128, `${width}x${height}`)
+})
+
 it('only links README images that exist', () => {
   const readme = readFileSync(join(ROOT, 'README.md'), 'utf8')
-  const images = [...readme.matchAll(/!\[[^\]]*\]\(([^)]+)\)/g)].map(match => match[1]!)
+  const images = [...readme.matchAll(/!\[[^\]]*\]\(([^)]+)\)|<img src="([^"]+)"/g)].map(match => (match[1] ?? match[2])!)
   assert.ok(images.length > 0)
   for (const path of images) assert.ok(readFileSync(join(ROOT, path)).length > 0, path)
 })

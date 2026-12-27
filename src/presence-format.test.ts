@@ -1,6 +1,7 @@
 import { it } from 'node:test'
 import assert from 'node:assert/strict'
-import { composeText } from './presence-format.ts'
+import { readFileSync } from 'node:fs'
+import { composeText, FORMAT, statusArt, type AgentStatus } from './presence-format.ts'
 
 const input = {
   projectName: 'sample', agentName: 'Codex', model: 'selected-model',
@@ -18,9 +19,28 @@ it('renders exact global counts, including zero and singular forms, with status'
     })
   }
   assert.equal(
-    composeText({ ...input, runningAgentCount: 1, activeWorkspaceCount: 1, agentActive: false }).details,
+    composeText({ ...input, runningAgentCount: 1, activeWorkspaceCount: 1, status: 'idle' }).details,
     'Codex · 1 agent · Idle'
   )
+})
+
+it('names every status and ships looping art for it', () => {
+  const labels: Record<AgentStatus, string> = {
+    working: 'Working', thinking: 'Thinking', waiting: 'Your turn', idle: 'Idle',
+    ultracode: 'Ultracode', ultra: 'Ultra', persistent: 'Persistent'
+  }
+  assert.deepEqual(Object.keys(FORMAT.statuses).sort(), Object.keys(labels).sort())
+  for (const [status, label] of Object.entries(labels) as [AgentStatus, string][]) {
+    assert.equal(composeText({ ...input, status }).details, `Codex · 3 agents · ${label}`)
+    for (const url of Object.values(statusArt(status))) {
+      assert.ok(url.length <= 256 && url.startsWith(`${FORMAT.artBaseUrl}/`), url)
+      const gif = readFileSync(new URL(`../assets${url.slice(FORMAT.artBaseUrl.length)}`, import.meta.url))
+      assert.equal(gif.toString('latin1', 0, 6), 'GIF89a')
+      // The NETSCAPE block with a zero count means "repeat forever".
+      const loop = gif.indexOf('NETSCAPE2.0')
+      assert.ok(loop > 0 && gif.readUInt16LE(loop + 13) === 0, url)
+    }
+  }
 })
 
 it('normalizes invalid numbers without inventing an agent', () => {

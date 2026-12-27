@@ -83,18 +83,19 @@ export function newestWorkspaceSession(sessions: string, worktreePath: string, l
   return null
 }
 
-export function readLastModel(path: string, parse: (text: string) => string | null): string | null {
+/** Searches backwards from the end of the file, down to byte `from`. */
+export function readLastModel(path: string, parse: (text: string) => string | null, from = 0): string | null {
   const fd = openSync(path, 'r')
   try {
     const size = fstatSync(fd).size
-    const buffer = Buffer.alloc(Math.min(size, TAIL_BYTES))
-    let position = Math.max(0, size - TAIL_BYTES)
+    const buffer = Buffer.alloc(Math.min(size - from, TAIL_BYTES))
+    let position = Math.max(from, size - TAIL_BYTES)
     while (true) {
       const read = readSync(fd, buffer, 0, Math.min(buffer.length, size - position), position)
       const model = parse(buffer.toString('utf8', 0, read))
-      if (model !== null || position === 0) return model
+      if (model !== null || position === from) return model
       // Overlap keeps an identifier split across block boundaries intact.
-      position = Math.max(0, position - TAIL_BYTES + MODEL_OVERLAP_BYTES)
+      position = Math.max(from, position - TAIL_BYTES + MODEL_OVERLAP_BYTES)
     }
   } finally { closeSync(fd) }
 }

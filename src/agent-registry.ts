@@ -13,13 +13,13 @@ export type AgentEntry = {
   name?: string
   /** Asset key uploaded to the Discord application; used only with `useUploadedArt`. */
   asset?: string
-  /** Public https image; used when uploaded art is not in play. */
+  /** Public https image from the user's config; replaces the status art for this agent. */
   imageUrl?: string
   /** Id of a model resolver module; absent means the tooltip names the agent. */
   modelResolver?: string
 }
 
-export type IconRef = { asset: string; imageUrl: string }
+export type IconRef = { asset: string }
 
 export type ResolvedAgent = {
   id: string
@@ -33,8 +33,8 @@ export type ResolvedAgent = {
 
 export type AgentRegistry = {
   resolve(id: string): ResolvedAgent
-  /** Stands in for an agent that has no artwork of its own. */
-  fallbackIcon: IconRef
+  /** Uploaded Orca logo; used only with `useUploadedArt`. */
+  orcaIcon: IconRef
   branchIcon: IconRef
   /** Logs once per key, so a condition that repeats every poll costs one line. */
   noteOnce(key: string, message: string): void
@@ -47,7 +47,7 @@ export type AgentRegistryOptions = {
 }
 
 type RegistryFile = {
-  fallback: IconRef
+  orcaIcon: IconRef
   branchIcon: IconRef
   agents: Record<string, AgentEntry>
 }
@@ -119,7 +119,7 @@ export function createAgentRegistry(options: AgentRegistryOptions = {}): AgentRe
       const entry = entries.get(id)
       if (entry === undefined) {
         noteOnce(`unknown:${id}`,
-          `Unknown agent id ${JSON.stringify(id.slice(0, 64))}: using a generated name and the fallback icon. ` +
+          `Unknown agent id ${JSON.stringify(id.slice(0, 64))}: using a generated name. ` +
           'Add it under "agents" in config.json to set a name, image and model resolver.')
         return { id, name: prettifyAgentId(id), asset: null, imageUrl: null, modelResolver: null, known: false }
       }
@@ -132,7 +132,7 @@ export function createAgentRegistry(options: AgentRegistryOptions = {}): AgentRe
         known: true
       }
     },
-    fallbackIcon: file.fallback,
+    orcaIcon: file.orcaIcon,
     branchIcon: file.branchIcon,
     noteOnce
   }

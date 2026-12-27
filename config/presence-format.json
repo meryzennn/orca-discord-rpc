@@ -6,8 +6,16 @@
   "separator": " · ",
   "agentOne": "agent",
   "agentMany": "agents",
-  "working": "Working",
-  "idle": "Idle",
+  "statuses": {
+    "working": { "label": "Working", "art": "working" },
+    "thinking": { "label": "Thinking", "art": "thinking" },
+    "waiting": { "label": "Your turn", "art": "waiting" },
+    "idle": { "label": "Idle", "art": "idle" },
+    "ultracode": { "label": "Ultracode", "art": "ultracode" },
+    "ultra": { "label": "Ultra", "art": "ultracode" },
+    "persistent": { "label": "Persistent", "art": "persistent" }
+  },
+  "artBaseUrl": "https://raw.githubusercontent.com/meryzennn/orca-discord-rpc/v0.5.0/assets",
   "workspaceOne": "workspace",
   "workspaceMany": "workspaces",
   "privateProject": "Private Project",

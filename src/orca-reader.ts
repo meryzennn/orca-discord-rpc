@@ -10,7 +10,9 @@ import {
   activityCounts
 } from './orca-state.ts'
 import type { PresenceState } from './presence-controller.ts'
-import { findAgentModel } from './agent-model.ts'
+import { findAgentMode, findAgentModel } from './agent-model.ts'
+import { agentStatus } from './agent-status.ts'
+import type { AgentStatus } from './presence-format.ts'
 
 const ORCA_TIMEOUT_MS = 10_000
 
@@ -66,7 +68,8 @@ export function runOrcaWorktreePs(command: string = ORCA_COMMAND, cliArgs: strin
 export async function readPresenceState(
   runWorktreePs: () => Promise<string> = runOrcaWorktreePs,
   resolveRepoUrl?: (path: string) => Promise<string | null>,
-  findModel: (agentType: string | null, worktreePath: string | null) => string | null = findAgentModel
+  findModel: (agentType: string | null, worktreePath: string | null) => string | null = findAgentModel,
+  findMode: (agentType: string | null, worktreePath: string | null) => AgentStatus | null = findAgentMode
 ): Promise<PresenceState | null> {
   const worktrees = parseWorktreePs(await runWorktreePs())
   if (worktrees === null) return null
@@ -80,7 +83,7 @@ export async function readPresenceState(
     agentType,
     model: agentType === null ? null : findModel(agentType, path),
     ...activityCounts(worktrees),
-    agentActive: featured?.state === 'working',
+    status: agentStatus(featured, featured?.state === 'working' ? findMode(agentType, path) : null),
     branchName: branchNameFor(active),
     ...(resolveRepoUrl ? { repoUrl: path ? await resolveRepoUrl(path) : null } : {})
   }

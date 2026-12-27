@@ -7,6 +7,17 @@ import format from '../config/presence-format.json' with { type: 'json' }
 
 export const FORMAT: Readonly<typeof format> = format
 
+export type AgentStatus = keyof typeof format.statuses
+
+/**
+ * Public GIFs for a status: the scene for the large icon and the badge for the small one.
+ * The base URL names a release tag because Discord caches images by link.
+ */
+export function statusArt(status: AgentStatus): { scene: string; badge: string } {
+  const { art } = FORMAT.statuses[status]
+  return { scene: `${FORMAT.artBaseUrl}/status/${art}.gif`, badge: `${FORMAT.artBaseUrl}/icons/${art}.gif` }
+}
+
 /** Discord truncates activity fields at 128 characters. */
 export const FIELD_LIMIT = 128
 /** The folder line leaves room for a trailing workspace summary suffix inside FIELD_LIMIT. */
@@ -51,8 +62,8 @@ export type TextInput = {
   runningAgentCount: number
   /** Workspaces containing at least one working agent, across the snapshot. */
   activeWorkspaceCount: number
-  /** False when the featured agent is between turns. */
-  agentActive?: boolean
+  /** What the featured agent is doing; working when absent. */
+  status?: AgentStatus
 }
 
 export type PresenceText = {
@@ -72,7 +83,7 @@ export function composeText(input: TextInput): PresenceText {
   }
   const count = countOf(input.runningAgentCount)
   const workspaces = countOf(input.activeWorkspaceCount)
-  const status = input.agentActive === false ? FORMAT.idle : FORMAT.working
+  const status = FORMAT.statuses[input.status ?? 'working'].label
   const agentCount = `${count} ${count === 1 ? FORMAT.agentOne : FORMAT.agentMany}`
   const agentSuffix = `${FORMAT.separator}${agentCount}${FORMAT.separator}${status}`
   const agent = field(clip(normalizeText(input.agentName), FIELD_LIMIT))
