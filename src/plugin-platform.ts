@@ -1,11 +1,15 @@
 import { existsSync } from 'node:fs'
 import { win32, posix } from 'node:path'
 
-export function resolveBundledCliEntry(
+/** Arguments that make the worker's own executable run the Orca CLI. */
+export function bundledCliArgs(
   executable: string,
   platform: NodeJS.Platform,
+  bunRuntime = 'bun' in process.versions,
   exists: (path: string) => boolean = existsSync
-): string {
+): string[] {
+  // Orca's Bun worker runtime has the CLI built in, cannot run index.js, and may live outside the app.
+  if (bunRuntime) return ['--orca-internal-child', 'cli']
   const path = platform === 'win32' ? win32 : posix
   let resources: string
   if (platform === 'darwin') {
@@ -21,7 +25,7 @@ export function resolveBundledCliEntry(
   }
   const entry = path.join(resources, 'app.asar.unpacked', 'out', 'cli', 'index.js')
   if (!exists(entry)) throw new Error('Could not locate the bundled Orca CLI entry')
-  return entry
+  return [entry]
 }
 
 export function pluginDiscordPaths(

@@ -16,9 +16,9 @@ function run(command: string, args: string[], options: { env?: NodeJS.ProcessEnv
 }
 
 /** Updates the published Git installation; development folders keep their own source. */
-export async function updateInstalledPlugin(command: string, nodeEntry: string): Promise<PluginUpdateResult> {
+export async function updateInstalledPlugin(command: string, cliArgs: string[]): Promise<PluginUpdateResult> {
   const pluginKey = 'meryzennn.discord-presence'
-  const { error, stdout } = await run(command, [nodeEntry, 'plugin', 'update', pluginKey, '--json'], {
+  const { error, stdout } = await run(command, [...cliArgs, 'plugin', 'update', pluginKey, '--json'], {
     env: pluginCliEnv(process.env, process.platform, homedir())
   })
   const unconfirmed = 'Could not confirm the RPC update. Check Orca Settings > Plugins.'
