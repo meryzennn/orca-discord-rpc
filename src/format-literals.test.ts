@@ -10,7 +10,7 @@ import ts from 'typescript'
  * config/agents.json. This fails when one of them reappears as a string literal in source.
  */
 const FORBIDDEN = [
-  'Agent:', 'Folder:', 'Private Project', 'Working', 'Idle', 'Thinking', 'Your turn', 'Ultracode', 'Persistent', 'Using Orca', 'View Repository', 'Branch', '📁', '·',
+  'Agent:', 'Folder:', 'Working', 'Idle', 'Thinking', 'Your turn', 'Ultracode', 'Persistent', 'Using Orca', 'View Repository', 'Branch', '📁', '·',
   'Oh My Pi', 'Antigravity', 'OpenCode', 'Qwen Code', 'Command Code', 'Codex', 'Claude'
 ]
 

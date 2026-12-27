@@ -56,7 +56,7 @@ it('normalizes invalid numbers without inventing an agent', () => {
 
 it('retains aggregates in privacy mode and does not invent a folder', () => {
   assert.equal(composeText({ ...input, incognito: true }).state,
-    '📁 Private Project · 2 workspaces')
+    'Working on Orca · 2 workspaces')
   for (const projectName of [null, '', 'x']) {
     assert.equal(composeText({ ...input, projectName }).state, '2 workspaces')
   }

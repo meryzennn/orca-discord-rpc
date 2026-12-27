@@ -116,9 +116,9 @@ export function composeText(input: TextInput): PresenceText {
   const agentSuffix = `${FORMAT.separator}${agentCount}${FORMAT.separator}${status}`
   const agent = field(clip(normalizeText(input.agentName), FIELD_LIMIT))
   const workspaceCount = `${workspaces} ${workspaces === 1 ? FORMAT.workspaceOne : FORMAT.workspaceMany}`
-  const folder = field(normalizeText(input.incognito ? FORMAT.privateProject : input.projectName))
+  const folder = field(normalizeText(input.projectName))
   const workspaceSuffix = `${FORMAT.separator}${workspaceCount}`
-  const folderLine = folder
+  const folderLine = input.incognito ? FORMAT.privateProject : folder
     ? clip(`${FORMAT.folderPrefix}${folder}`, Math.min(FOLDER_LIMIT, FIELD_LIMIT - workspaceSuffix.length))
     : ''
   const model = field(normalizeText(input.model))
