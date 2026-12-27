@@ -54,9 +54,9 @@ it('normalizes invalid numbers without inventing an agent', () => {
   assert.equal(fractional.state, '📁 sample · 1 workspace')
 })
 
-it('retains aggregates in privacy mode and does not invent a folder', () => {
-  assert.equal(composeText({ ...input, incognito: true }).state,
-    'Working on Orca · 2 workspaces')
+it('puts the private label above the agent in privacy mode and does not invent a folder', () => {
+  const hidden = composeText({ ...input, incognito: true })
+  assert.deepEqual([hidden.details, hidden.state], ['Working on Orca', 'Codex · 3 agents · Working'])
   for (const projectName of [null, '', 'x']) {
     assert.equal(composeText({ ...input, projectName }).state, '2 workspaces')
   }

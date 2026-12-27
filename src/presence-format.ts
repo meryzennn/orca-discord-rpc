@@ -53,7 +53,7 @@ export function field(value: string): string {
 
 export type TextInput = {
   projectName: string | null
-  /** Replaces the folder with the private label. */
+  /** Puts the private label on line 1 and the agent on line 2, without the folder. */
   incognito?: boolean
   /** Display name of the featured agent; null when no agent is open. */
   agentName: string | null
@@ -118,14 +118,15 @@ export function composeText(input: TextInput): PresenceText {
   const workspaceCount = `${workspaces} ${workspaces === 1 ? FORMAT.workspaceOne : FORMAT.workspaceMany}`
   const folder = field(normalizeText(input.projectName))
   const workspaceSuffix = `${FORMAT.separator}${workspaceCount}`
-  const folderLine = input.incognito ? FORMAT.privateProject : folder
+  const folderLine = folder
     ? clip(`${FORMAT.folderPrefix}${folder}`, Math.min(FOLDER_LIMIT, FIELD_LIMIT - workspaceSuffix.length))
     : ''
   const model = field(normalizeText(input.model))
   const effort = input.effort ? `${FORMAT.separator}${input.effort}` : ''
+  const agentLine = agent ? `${clip(agent, FIELD_LIMIT - agentSuffix.length)}${agentSuffix}` : ''
   return {
-    details: agent ? `${clip(agent, FIELD_LIMIT - agentSuffix.length)}${agentSuffix}` : '',
-    state: folderLine ? `${folderLine}${workspaceSuffix}` : workspaceCount,
+    details: input.incognito ? FORMAT.privateProject : agentLine,
+    state: input.incognito ? agentLine : folderLine ? `${folderLine}${workspaceSuffix}` : workspaceCount,
     iconText: model ? `${clip(model, FIELD_LIMIT - effort.length)}${effort}` : agent,
     sessionText: sessionText(input)
   }

@@ -42,7 +42,8 @@ describe('buildActivity (daemon layout)', () => {
   it('replaces the folder and hides the branch in Incognito', () => {
     const activity = buildActivity({ projectName: 'secret', agentType: 'claude', runningAgentCount: 1, activeWorkspaceCount: 1,
       branchName: 'secret-branch', incognito: true, startedAt })
-    assert.equal(activity.state, 'Working on Orca · 1 workspace')
+    assert.equal(activity.details, 'Working on Orca')
+    assert.equal(activity.state, 'Claude · 1 agent · Working')
     assert.ok(!JSON.stringify(activity).includes('secret'))
   })
 

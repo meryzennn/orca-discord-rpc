@@ -1562,12 +1562,13 @@ function composeText(input) {
   const workspaceCount = `${workspaces} ${workspaces === 1 ? FORMAT.workspaceOne : FORMAT.workspaceMany}`;
   const folder = field(normalizeText(input.projectName));
   const workspaceSuffix = `${FORMAT.separator}${workspaceCount}`;
-  const folderLine = input.incognito ? FORMAT.privateProject : folder ? clip(`${FORMAT.folderPrefix}${folder}`, Math.min(FOLDER_LIMIT, FIELD_LIMIT - workspaceSuffix.length)) : "";
+  const folderLine = folder ? clip(`${FORMAT.folderPrefix}${folder}`, Math.min(FOLDER_LIMIT, FIELD_LIMIT - workspaceSuffix.length)) : "";
   const model = field(normalizeText(input.model));
   const effort = input.effort ? `${FORMAT.separator}${input.effort}` : "";
+  const agentLine = agent ? `${clip(agent, FIELD_LIMIT - agentSuffix.length)}${agentSuffix}` : "";
   return {
-    details: agent ? `${clip(agent, FIELD_LIMIT - agentSuffix.length)}${agentSuffix}` : "",
-    state: folderLine ? `${folderLine}${workspaceSuffix}` : workspaceCount,
+    details: input.incognito ? FORMAT.privateProject : agentLine,
+    state: input.incognito ? agentLine : folderLine ? `${folderLine}${workspaceSuffix}` : workspaceCount,
     iconText: model ? `${clip(model, FIELD_LIMIT - effort.length)}${effort}` : agent,
     sessionText: sessionText(input)
   };
