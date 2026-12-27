@@ -39,11 +39,11 @@ You need the Discord desktop app running and logged in. Discord in a browser can
 | Rich Presence, pause and Incognito | 1.4.250 or newer |
 | Update from the plugin page | 1.4.253 or newer |
 
-These are versions of the **Orca application**. The **Discord Presence plugin** has its own version, currently **v0.6.2**.
+These are versions of the **Orca application**. The **Discord Presence plugin** has its own version, currently **v0.6.3**.
 
 1. Open Settings > Plugins in Orca and turn on plugins if needed.
 2. Click Add Plugin and choose a Git source.
-3. Enter `https://github.com/meryzennn/orca-discord-rpc.git#v0.6.2`. The [tags page](https://github.com/meryzennn/orca-discord-rpc/tags) lists newer versions.
+3. Enter `https://github.com/meryzennn/orca-discord-rpc.git#v0.6.3`. The [tags page](https://github.com/meryzennn/orca-discord-rpc/tags) lists newer versions.
 4. Check that Orca resolves the tag you entered.
 5. Read Orca's worker access prompt, approve it, and enable the plugin.
 
@@ -68,7 +68,7 @@ The bottom status bar contains **RPC** and **Incognito**. The [update command](#
 | `RPC waiting` | Discord is unavailable or the last update failed. Hover for the reason. |
 | `Incognito On` / `Incognito Off` | Click to change privacy without opening Settings. |
 
-Incognito replaces your folder with `Working on Orca` and hides the repository button. Your agent and model stay visible. If you change Incognito while paused, presence stays paused and the new setting applies when you resume.
+Incognito shows `Working on Orca` on line 1 and moves the agent to line 2. It hides your folder, the workspace count and the repository button. Your agent and model stay visible. If you change Incognito while paused, presence stays paused and the new setting applies when you resume.
 
 Privacy changes do not reload the plugin or restart the Playing timer. Closing Orca or disabling the plugin stops the worker and presence.
 
@@ -91,7 +91,7 @@ flowchart LR
     COUNTS["Count open agents<br/>and their workspaces"]
     MODEL["Model resolver<br/>reads logs only for an open agent"]
     PRIV{"Incognito on?"}
-    HIDE["Folder becomes Working on Orca<br/>branch and repository button hidden"]
+    HIDE["Line 1 becomes Working on Orca<br/>folder, branch and repository button hidden"]
     DEDUP{"State changed<br/>or Discord reconnected?"}
     BUILD["Build rich details or bare Playing Orca<br/>text and status art from presence-format.json<br/>names from agents.json"]
   end
@@ -144,7 +144,7 @@ The same command is available from the command palette.
 
 When the installed version is current, running the command logs `RPC is up to date` and leaves presence and its timer running. You can use this to test the update command without installing another version. An actual installation restarts the worker and starts a new elapsed session.
 
-For older versions without the update command, add `https://github.com/meryzennn/orca-discord-rpc.git#v0.6.2` through **Settings > Plugins > Add Plugin** once. You do not need to uninstall the same Git plugin first. Review the update command when Orca asks.
+For older versions without the update command, add `https://github.com/meryzennn/orca-discord-rpc.git#v0.6.3` through **Settings > Plugins > Add Plugin** once. You do not need to uninstall the same Git plugin first. Review the update command when Orca asks.
 
 The command updates the published Git installation, `meryzennn.discord-presence`. A version-tag installation follows the newest version tag; a branch installation follows its newest commit; a commit pin stays pinned. Development folders keep their own source, so remove or disable a development copy before using the Git installation.
 
@@ -176,14 +176,14 @@ Codex · 3 agents · Working
 
 Hover over the big image for the session's totals, such as `This session: 11 prompts · 1.4M tokens`, and over the small icon for the model and effort.
 
-The name, folder, icon model and repository follow your selected workspace. The counts cover all workspaces Orca reports, including the selected one. An agent counts while its pane is open; idle and working agents both count towards the total. A workspace counts once when it has at least one agent open. The status at the end of line 1 is that of the selected workspace's agent.
+The name, folder, icon model and repository follow your selected workspace. The counts cover all workspaces Orca reports, including the selected one. An agent counts while its pane is open; idle and working agents both count towards the total. A workspace counts once when it has at least one agent open. The status after the agent count is that of the selected workspace's agent.
 
-The display uses 1 agent and 1 workspace for singular counts. The old +N suffix is gone. Within the selected workspace, the existing activity-based selection chooses the featured agent. The model comes from that agent type's saved session metadata for the same workspace. Incognito keeps the totals while replacing the folder with Working on Orca and hiding the repository button.
+The display uses 1 agent and 1 workspace for singular counts. The old +N suffix is gone. Within the selected workspace, the existing activity-based selection chooses the featured agent. The model comes from that agent type's saved session metadata for the same workspace. Incognito puts Working on Orca on line 1, keeps the agent count, and hides the folder, the workspace count and the repository button.
 
 | Field | Normal mode | Incognito |
 | --- | --- | --- |
-| Line 1 | Featured agent name, agent count, and [status](#status-animations) | Same |
-| Line 2 | `📁`, the active workspace name, and workspace count | `Working on Orca` and workspace count |
+| Line 1 | Featured agent name, agent count, and [status](#status-animations) | `Working on Orca` |
+| Line 2 | `📁`, the active workspace name, and workspace count | Featured agent name, agent count, and status |
 | Large icon | Animated orca scene for the status | Same |
 | Small icon | Animated badge for the status | Same |
 | Large icon tooltip | [Prompts and tokens](#prompts-tokens-and-effort) of the featured agent's session, when known; otherwise Orca | Same |
@@ -298,7 +298,7 @@ Model lookup has limits. Orca does not report models, so the plugin reads saved 
 
 | Problem | Check |
 | --- | --- |
-| No readable `orca-plugin.json` | For Git installs, use a URL ending in `.git#v0.6.2` or `.git#main`. For local installs, select the folder that holds `orca-plugin.json`, not its `plugin` subfolder. |
+| No readable `orca-plugin.json` | For Git installs, use a URL ending in `.git#v0.6.3` or `.git#main`. For local installs, select the folder that holds `orca-plugin.json`, not its `plugin` subfolder. |
 | `RPC waiting` | Open Discord desktop and wait for the next poll. If it persists, open the plugin's logs in Settings and check the RPC operation and error code. |
 | `RPC paused` | Click RPC to resume. Switching Incognito does not resume paused presence. |
 | `Updating requires Orca 1.4.253 or newer` | Upgrade the Orca application, then restart it. Updating only the Discord Presence plugin does not add the missing updater command to Orca. |

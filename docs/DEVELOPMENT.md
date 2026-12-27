@@ -77,7 +77,7 @@ Record results separately for Windows, macOS, and Linux. Automated checks do not
 1. Stop older presence providers. Load and approve the snapshot, then enable the plugin.
 2. Confirm presence starts with an active workspace without opening a panel or making agent tool calls.
 3. Click RPC to pause and resume. Check its label, tooltip, and the returned Discord activity.
-4. Toggle the adjacent Incognito control in both directions. Check `Working on Orca`, the hidden repository button, and the status icons and model tooltip in both modes.
+4. Toggle the adjacent Incognito control in both directions. Check `Working on Orca` on line 1, the hidden repository button, and the status icons and model tooltip in both modes.
 5. Change Incognito while paused. Confirm it stays paused and applies the new privacy choice on resume. Change it in Settings and check that the status-bar label stays synchronized.
 6. Switch workspaces and agents. Include an idle agent, multiple open panes, and Oh My Pi. Change OMP's model before another reply and check the tooltip on the next poll.
 7. Close and reopen Discord. Check automatic recovery on a later poll. Close and reopen Orca, then check automatic plugin startup.

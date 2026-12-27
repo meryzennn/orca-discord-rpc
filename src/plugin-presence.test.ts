@@ -70,8 +70,8 @@ describe('Incognito', () => {
   it('shows the private folder, hides branch and repository, and keeps agent and model', () => {
     const activity = buildPluginActivity({ ...base, repoUrl: 'https://github.com/secret-owner/secret-repo',
       model: ' Claude\n Opus 5.5 ', incognito: true })
-    assert.equal(activity.details, 'Claude · 2 agents · Working')
-    assert.equal(activity.state, 'Working on Orca · 1 workspace')
+    assert.equal(activity.details, 'Working on Orca')
+    assert.equal(activity.state, 'Claude · 2 agents · Working')
     assert.equal(activity.smallImageKey, 'claude')
     assert.equal(activity.smallImageText, 'Claude Opus 5.5')
     assert.equal(activity.buttons, undefined)
@@ -87,7 +87,7 @@ describe('Incognito', () => {
         assert.equal(activity.smallImageKey, useUploadedArt ? 'claude' : undefined)
         assert.equal(activity.smallImageUrl, useUploadedArt ? undefined : `${ART}/icons/working.gif`)
         assert.equal(activity.smallImageText, 'Claude Opus 5.5')
-        assert.equal(activity.state, incognito ? 'Working on Orca · 1 workspace' : '📁 sample · 1 workspace')
+        assert.equal(activity.state, incognito ? 'Claude · 2 agents · Working' : '📁 sample · 1 workspace')
         assert.equal(activity.buttons?.[0]?.label, incognito ? undefined : 'View Repository')
       }
     }
@@ -101,9 +101,8 @@ describe('agent icon and tooltip', () => {
   })
 
   it('shows the effort and the session totals in the tooltips, also in Incognito', () => {
-    for (const [incognito, folder] of [[false, '📁 sample'], [true, 'Working on Orca']] as const) {
+    for (const incognito of [false, true]) {
       const activity = buildPluginActivity({ ...base, incognito, model: 'Claude Opus 5.6', effort: 'high', tokens: 42_000, prompts: 11 })
-      assert.equal(activity.state, `${folder} · 1 workspace`)
       assert.equal(activity.largeImageText, 'This session: 11 prompts · 42k tokens')
       assert.equal(activity.smallImageText, 'Claude Opus 5.6 · high')
     }

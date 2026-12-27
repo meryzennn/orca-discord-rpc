@@ -245,7 +245,7 @@ it('migrates only a legacy boolean before the first push and preserves saved Inc
       await h.lifecycle.activate()
       await setImmediate()
       assert.deepEqual(h.writes, migrated ? [['incognito', expected]] : [])
-      assert.equal(h.activities[0]?.state, expected ? 'Working on Orca · 1 workspace' : '📁 secret-project · 1 workspace')
+      assert.equal(expected ? h.activities[0]?.details : h.activities[0]?.state, expected ? 'Working on Orca' : '📁 secret-project · 1 workspace')
       if (expected) assert.ok(!JSON.stringify(h.activities).includes('secret-branch'))
     } finally { await h.lifecycle.deactivate() }
   }
@@ -319,7 +319,7 @@ it('wires native pause/resume, both event refreshes, and live privacy changes', 
     h.change('incognito', true)
     await setImmediate()
     assert.deepEqual(h.order, ['apply', 'clear', 'apply', 'clear', 'apply'])
-    assert.equal(h.activities.at(-1)?.state, 'Working on Orca · 1 workspace')
+    assert.equal(h.activities.at(-1)?.details, 'Working on Orca')
     assert.ok(!JSON.stringify(h.activities.at(-1)).includes('secret-branch'))
   } finally { await h.lifecycle.deactivate() }
 })
@@ -358,7 +358,7 @@ it('forwards Incognito intent during a pending resume before publishing any publ
     gate.resolve()
     await setImmediate()
     assert.equal(h.activities.length, 1)
-    assert.equal(h.activities[0]?.state, 'Working on Orca · 1 workspace')
+    assert.equal(h.activities[0]?.details, 'Working on Orca')
     assert.ok(!JSON.stringify(h.activities).includes('secret-project'))
     assert.ok(!JSON.stringify(h.activities).includes('secret-branch'))
     assert.deepEqual(h.order, ['clear', 'apply'])
@@ -379,7 +379,7 @@ it('logs an invalid live setting and continues processing the next valid change'
     await assert.rejects(h.commands.get('presence.toggle')!(), /enabled setting must be boolean/)
     h.change('enabled', true)
     await setImmediate()
-    assert.equal(h.activities[0]?.state, 'Working on Orca · 1 workspace')
+    assert.equal(h.activities[0]?.details, 'Working on Orca')
   } finally { await h.lifecycle.deactivate() }
 })
 
@@ -424,7 +424,7 @@ it('toggles Incognito from the status bar and synchronizes external settings cha
     await setImmediate()
     assert.deepEqual(h.writes.at(-1), ['incognito', true])
     assert.equal(h.privacyStatuses.at(-1)?.text, 'Incognito On')
-    assert.equal(h.activities.at(-1)?.state, 'Working on Orca · 1 workspace')
+    assert.equal(h.activities.at(-1)?.details, 'Working on Orca')
     h.change('incognito', false)
     await setImmediate()
     assert.equal(h.privacyStatuses.at(-1)?.text, 'Incognito Off')
@@ -488,7 +488,7 @@ it('applies status-bar privacy intent before a pending resume can publish a publ
     gate.resolve()
     await setImmediate()
     assert.equal(h.activities.length, 1)
-    assert.equal(h.activities[0]?.state, 'Working on Orca · 1 workspace')
+    assert.equal(h.activities[0]?.details, 'Working on Orca')
     assert.ok(!JSON.stringify(h.activities).includes('secret-'))
     assert.equal(h.privacyStatuses.at(-1)?.text, 'Incognito On')
   } finally { gate.resolve(); await h.lifecycle.deactivate() }
