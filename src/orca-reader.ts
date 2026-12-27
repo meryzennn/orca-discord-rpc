@@ -87,6 +87,7 @@ export async function readPresenceState(
     status: agentStatus(featured, details?.mode ?? null),
     effort: details?.effort ?? null,
     tokens: details?.tokens ?? null,
+    prompts: details?.prompts ?? null,
     branchName: branchNameFor(active),
     ...(resolveRepoUrl ? { repoUrl: path ? await resolveRepoUrl(path) : null } : {})
   }

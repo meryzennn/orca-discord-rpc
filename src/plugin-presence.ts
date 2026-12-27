@@ -3,7 +3,7 @@ import { sanitizeRepoWebUrl } from './git-remote.ts'
 import { composeText, FORMAT, statusArt } from './presence-format.ts'
 import type { PresenceActivity, PresenceInput } from './presence.ts'
 
-/** The plugin layout: the status scene on the large icon and the status badge on the small one. */
+/** The plugin layout: the status scene with the session totals on the large icon and the status badge on the small one. */
 export function buildPluginActivity(input: PresenceInput): PresenceActivity {
   const registry = input.registry ?? builtinRegistry
   const uploaded = input.useUploadedArt === true
@@ -17,13 +17,14 @@ export function buildPluginActivity(input: PresenceInput): PresenceActivity {
     ...(input.status !== undefined ? { status: input.status } : {}),
     ...(input.effort !== undefined ? { effort: input.effort } : {}),
     ...(input.tokens !== undefined ? { tokens: input.tokens } : {}),
+    ...(input.prompts !== undefined ? { prompts: input.prompts } : {}),
     ...(input.model !== undefined ? { model: input.model } : {})
   })
   if (agent === null) return { details: text.details, state: text.state, startTimestamp: input.startedAt }
   const art = statusArt(input.status ?? 'working')
   const activity: PresenceActivity = {
     details: text.details, state: text.state, startTimestamp: input.startedAt,
-    largeImageText: FORMAT.brand,
+    largeImageText: text.sessionText || FORMAT.brand,
     ...(uploaded ? { largeImageKey: registry.orcaIcon.asset } : { largeImageUrl: art.scene })
   }
   // An image the user set for the agent wins over the status badge.
