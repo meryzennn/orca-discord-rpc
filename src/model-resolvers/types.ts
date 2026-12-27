@@ -21,6 +21,8 @@ export type AgentDetails = {
    * since they repeat the whole conversation on every request.
    */
   tokens: number | null
+  /** Prompts the user sent in the session. */
+  prompts: number | null
 }
 
 /** What else the session log says; same contract as ModelResolver, and an absent field is unknown. */

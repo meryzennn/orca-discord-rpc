@@ -2,7 +2,7 @@ import { existsSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { isRecord } from '../type-guards.ts'
 import type { AgentModelSources, DetailResolver, ModelResolver } from './types.ts'
-import { addTokens, lastMatch, lastModelIn, newestOf, nonEmpty, readLastModel, readLastRare, samePath, sumUsage } from './session-files.ts'
+import { addTokens, lastMatch, lastModelIn, isPrompt, newestOf, nonEmpty, readLastModel, readLastRare, samePath, readTotals } from './session-files.ts'
 
 /** Claude Code names a project folder after its path, with every other character a dash. */
 export function claudeProjectSlug(path: string): string {
@@ -56,9 +56,15 @@ export const claudeDetails: DetailResolver = (worktreePath, sources) => {
   return {
     mode: readLastRare(log, 'ultra', lastUltraMarkerIn) === 'enter' ? 'ultracode' : null,
     effort: readLastRare(log, 'effort', lastEffortIn),
-    tokens: sumUsage(log, ({ type, message, uuid }) =>
-      type === 'assistant' && isRecord(message) && isRecord(message.usage)
+    ...readTotals(log, (entry) => {
+      const { type, message, uuid } = entry
+      if (!isRecord(message)) return null
+      if (type === 'user') {
+        return !entry.isMeta && !entry.isSidechain && !entry.isCompactSummary && isPrompt(message.content) ? 'prompt' : null
+      }
+      return type === 'assistant' && isRecord(message.usage)
         ? { id: message.id ?? uuid, tokens: addTokens(message.usage, 'input_tokens', 'output_tokens', 'cache_creation_input_tokens') }
-        : null)
+        : null
+    })
   }
 }

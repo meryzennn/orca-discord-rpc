@@ -47,7 +47,7 @@ const EFFORT_LEVEL = /^[a-z][a-z0-9-]{0,31}$/
 /** Levels that say nothing about how hard the agent thinks. */
 const NO_EFFORT = new Set(['none', 'off', 'default'])
 
-/** The mode, effort and token count of an agent, from the same session logs as the model. */
+/** The mode, effort, tokens and prompts of an agent, from the same session logs as the model. */
 export function findAgentDetails(
   agentType: string | null,
   worktreePath: string | null,
@@ -62,11 +62,12 @@ export function findAgentDetails(
   } catch {
     // Why silent: the model lookup reads the same log and already reports the failure.
   }
-  const { mode = null, effort = null, tokens = null } = found
+  const { mode = null, effort = null, tokens = null, prompts = null } = found
   return {
     mode,
     effort: effort !== null && EFFORT_LEVEL.test(effort) && !NO_EFFORT.has(effort) ? effort : null,
-    tokens: showTokens ? tokens : null
+    tokens: showTokens ? tokens : null,
+    prompts
   }
 }
 

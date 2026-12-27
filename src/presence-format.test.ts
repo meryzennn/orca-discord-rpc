@@ -15,7 +15,7 @@ it('renders exact global counts, including zero and singular forms, with status'
     [3, 2, 'Codex · 3 agents · Working', '📁 sample · 2 workspaces']
   ] as const) {
     assert.deepEqual(composeText({ ...input, runningAgentCount, activeWorkspaceCount }), {
-      details, state, iconText: 'selected-model'
+      details, state, iconText: 'selected-model', sessionText: ''
     })
   }
   assert.equal(
@@ -61,7 +61,7 @@ it('retains aggregates in privacy mode and does not invent a folder', () => {
     assert.equal(composeText({ ...input, projectName }).state, '2 workspaces')
   }
   assert.deepEqual(composeText({ ...input, agentName: null }), {
-    details: '', state: '', iconText: ''
+    details: '', state: '', iconText: '', sessionText: ''
   })
 })
 
@@ -80,17 +80,18 @@ it('preserves complete suffixes and graphemes inside both field limits', () => {
   }
 })
 
-it('shows the token count before the workspaces and the effort after the model', () => {
-  for (const [tokens, shown] of [
-    [950, '950 tokens · '], [1000, '1k tokens · '], [42_400, '42k tokens · '], [999_499, '999k tokens · '],
-    [999_500, '1M tokens · '], [3_240_000, '3.2M tokens · '], [0, ''], [null, ''], [NaN, '']
+it('names the session totals that are known and adds the effort to the model', () => {
+  for (const [prompts, tokens, shown] of [
+    [11, 1_400_000, 'This session: 11 prompts · 1.4M tokens'], [1, 950, 'This session: 1 prompt · 950 tokens'],
+    [null, 42_400, 'This session: 42k tokens'], [2, null, 'This session: 2 prompts'], [0, 999_499, 'This session: 999k tokens'],
+    [NaN, 999_500, 'This session: 1M tokens'], [0, 0, ''], [null, null, '']
   ] as const) {
-    assert.equal(composeText({ ...input, tokens }).state, `📁 sample · ${shown}2 workspaces`)
+    const text = composeText({ ...input, prompts, tokens })
+    assert.equal(text.sessionText, shown)
+    assert.equal(text.state, '📁 sample · 2 workspaces')
   }
-  assert.equal(composeText({ ...input, projectName: null, tokens: 42_000 }).state, '42k tokens · 2 workspaces')
   assert.equal(composeText({ ...input, effort: 'high' }).iconText, 'selected-model · high')
   assert.equal(composeText({ ...input, model: null, effort: 'high' }).iconText, 'Codex')
-  const long = composeText({ ...input, projectName: 'p'.repeat(300), model: 'm'.repeat(300), effort: 'high', tokens: 42_000 })
-  assert.ok(long.state.length <= 128 && long.state.endsWith(' · 42k tokens · 2 workspaces'))
+  const long = composeText({ ...input, model: 'm'.repeat(300), effort: 'high' })
   assert.ok(long.iconText.length <= 128 && long.iconText.endsWith(' · high'))
 })

@@ -2,7 +2,7 @@ import { closeSync, existsSync, fstatSync, openSync, readFileSync, readSync } fr
 import { join } from 'node:path'
 import type { AgentModelSources, DetailResolver, ModelResolver } from './types.ts'
 import {
-  addTokens, MODEL_OVERLAP_BYTES, TAIL_BYTES, normalizePath, nonEmpty, readLastModel, samePath, sumUsage
+  addTokens, MODEL_OVERLAP_BYTES, TAIL_BYTES, normalizePath, nonEmpty, readLastModel, samePath, readTotals
 } from './session-files.ts'
 
 /** The notice Antigravity injects into a user turn when the model changes. */
@@ -110,10 +110,9 @@ export const resolveAntigravityModel: ModelResolver = (worktreePath, sources) =>
 export const antigravityDetails: DetailResolver = (worktreePath, sources) => {
   const log = antigravityTranscript(homeOf(sources), worktreePath)
   if (log === null) return {}
-  return {
+  return readTotals(log, (entry) => {
+    if (entry.type === 'USER_INPUT') return typeof entry.content === 'string' && entry.content.includes('<USER_REQUEST>') ? 'prompt' : null
     // Unlike Codex, the logged input excludes cache reads.
-    tokens: sumUsage(log, entry => entry.source === 'MODEL'
-      ? { id: entry.step_index, tokens: addTokens(entry, 'input_tokens', 'output_tokens') }
-      : null)
-  }
+    return entry.source === 'MODEL' ? { id: entry.step_index, tokens: addTokens(entry, 'input_tokens', 'output_tokens') } : null
+  })
 }

@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import { isRecord } from '../type-guards.ts'
 import type { AgentModelSources, DetailResolver, ModelResolver } from './types.ts'
-import { addTokens, lastMatch, newestWorkspaceSession, nonEmpty, readLastModel, readLastRare, sumUsage } from './session-files.ts'
+import { addTokens, isPrompt, lastMatch, newestWorkspaceSession, nonEmpty, readLastModel, readLastRare, readTotals } from './session-files.ts'
 
 /**
  * Why not a plain "model" scan: OMP records model changes as their own entries, separately
@@ -47,10 +47,13 @@ const detailsFrom = (home: string): DetailResolver => (worktreePath, sources) =>
   if (log === null) return {}
   return {
     effort: readLastRare(log, 'effort', lastThinkingLevelIn),
-    tokens: sumUsage(log, ({ type, message, id }) =>
-      type === 'message' && isRecord(message) && message.role === 'assistant' && isRecord(message.usage)
+    ...readTotals(log, ({ type, message, id }) => {
+      if (type !== 'message' || !isRecord(message)) return null
+      if (message.role === 'user') return isPrompt(message.content) ? 'prompt' : null
+      return message.role === 'assistant' && isRecord(message.usage)
         ? { id, tokens: addTokens(message.usage, 'input', 'output', 'cacheWrite') }
-        : null)
+        : null
+    })
   }
 }
 

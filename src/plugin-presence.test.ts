@@ -100,10 +100,11 @@ describe('agent icon and tooltip', () => {
     assert.equal(buildPluginActivity({ ...base, agentType: 'codex', model: 'GPT-6.1 Sol' }).smallImageText, 'GPT-6.1 Sol')
   })
 
-  it('shows effort and tokens, also in Incognito', () => {
+  it('shows the effort and the session totals in the tooltips, also in Incognito', () => {
     for (const [incognito, folder] of [[false, 'sample'], [true, 'Private Project']] as const) {
-      const activity = buildPluginActivity({ ...base, incognito, model: 'Claude Opus 5.6', effort: 'high', tokens: 42_000 })
-      assert.equal(activity.state, `📁 ${folder} · 42k tokens · 1 workspace`)
+      const activity = buildPluginActivity({ ...base, incognito, model: 'Claude Opus 5.6', effort: 'high', tokens: 42_000, prompts: 11 })
+      assert.equal(activity.state, `📁 ${folder} · 1 workspace`)
+      assert.equal(activity.largeImageText, 'This session: 11 prompts · 42k tokens')
       assert.equal(activity.smallImageText, 'Claude Opus 5.6 · high')
     }
   })

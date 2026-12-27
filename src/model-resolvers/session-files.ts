@@ -14,6 +14,9 @@ const SESSIONS_SCANNED = 50
 const MODEL_FIELD = /"model":"([^"]+)"/g
 const CWD_FIELD = /"cwd":("(?:[^"\\]|\\.)*")/
 
+/** Codex logs subagents and automatic reviews beside the user's own session, with the same folder. */
+const SUBAGENT_SESSION = /"source":\{"subagent"/
+
 const IS_WINDOWS = process.platform === 'win32'
 
 export function lastModelIn(text: string): string | null {
@@ -76,7 +79,9 @@ export function newestWorkspaceSession(sessions: string, worktreePath: string, l
     .sort((a, b) => b.at - a.at)
     .slice(0, SESSIONS_SCANNED)
   for (const { file } of recent) {
-    const cwd = CWD_FIELD.exec(readSlice(file, 'head', HEAD_BYTES))?.[1]
+    const head = readSlice(file, 'head', HEAD_BYTES)
+    if (SUBAGENT_SESSION.test(head)) continue
+    const cwd = CWD_FIELD.exec(head)?.[1]
     if (cwd !== undefined && samePath(normalizePath(JSON.parse(cwd) as string), wanted)) {
       return file
     }
@@ -145,22 +150,23 @@ export function addTokens(usage: Record<string, unknown>, ...fields: string[]): 
   }, 0)
 }
 
-/** What has been summed so far, per log, so a poll reads only the lines added since the last one. */
-const sums = new Map<string, { offset: number; total: number; id: unknown; counted: number }>()
+/** What one log entry adds to its session: a prompt the user sent, or the usage of a reply. */
+type SessionEntry = 'prompt' | { id: unknown; tokens: number } | null
+type SessionTotals = { prompts: number | null; tokens: number | null }
+
+/** What has been counted so far, per log, so a poll reads only the lines added since the last one. */
+const counts = new Map<string, { offset: number; prompts: number; tokens: number; id: unknown; counted: number }>()
 
 /**
- * Sums the usage of every reply in an append-only log. One reply can span several consecutive
+ * Counts the prompts and the tokens in an append-only log. One reply can span several consecutive
  * lines that repeat its usage under the same id; it counts once, at its highest figure.
  */
-export function sumUsage(
-  log: string,
-  usageOf: (entry: Record<string, unknown>) => { id: unknown; tokens: number } | null
-): number | null {
+export function readTotals(log: string, entryOf: (entry: Record<string, unknown>) => SessionEntry): SessionTotals {
   const fd = openSync(log, 'r')
   try {
     const size = fstatSync(fd).size
-    let sum = sums.get(log)
-    if (!sum || sum.offset > size) sums.set(log, sum = { offset: 0, total: 0, id: null, counted: 0 })
+    let sum = counts.get(log)
+    if (!sum || sum.offset > size) counts.set(log, sum = { offset: 0, prompts: 0, tokens: 0, id: null, counted: 0 })
     let length = SUM_CHUNK_BYTES
     while (sum.offset < size) {
       const buffer = Buffer.alloc(Math.min(length, size - sum.offset))
@@ -173,16 +179,27 @@ export function sumUsage(
         continue
       }
       for (const line of buffer.toString('utf8', 0, end).split('\n')) {
-        if (!line.includes('_tokens"') && !line.includes('"usage"')) continue
         let entry: unknown
         try { entry = JSON.parse(line) } catch { continue }
-        const usage = isRecord(entry) ? usageOf(entry) : null
-        if (usage === null) continue
-        if (usage.id === undefined || usage.id !== sum.id) { sum.id = usage.id; sum.counted = 0 }
-        if (usage.tokens > sum.counted) { sum.total += usage.tokens - sum.counted; sum.counted = usage.tokens }
+        const found = isRecord(entry) ? entryOf(entry) : null
+        if (found === null) continue
+        if (found === 'prompt') { sum.prompts += 1; continue }
+        if (found.id === undefined || found.id !== sum.id) { sum.id = found.id; sum.counted = 0 }
+        if (found.tokens > sum.counted) { sum.tokens += found.tokens - sum.counted; sum.counted = found.tokens }
       }
       sum.offset += end + 1
     }
-    return sum.total || null
+    return { prompts: sum.prompts || null, tokens: sum.tokens || null }
   } finally { closeSync(fd) }
+}
+
+/** Agents log tool results, slash commands, notices and project instructions as user messages too. */
+const NOT_TYPED = /^\s*(<|\[Request interrupted|# AGENTS\.md instructions)/
+
+/** Whether the content of a user message is a prompt the user sent. */
+export function isPrompt(content: unknown): boolean {
+  if (typeof content === 'string') return !NOT_TYPED.test(content)
+  if (!Array.isArray(content) || content.some(block => isRecord(block) && block.type === 'tool_result')) return false
+  const first: unknown = content.find(block => isRecord(block) && typeof block.text === 'string')
+  return content.length > 0 && !(isRecord(first) && NOT_TYPED.test(first.text as string))
 }

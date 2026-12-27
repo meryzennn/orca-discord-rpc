@@ -33,10 +33,10 @@ it('reads the details once for the featured agent and passes them on', async () 
     async () => JSON.stringify({ ok: true, result: { worktrees: [
       { isActive: true, path: '/selected', agents: [{ agentType: 'claude', state }] }] } }),
     undefined, () => null,
-    (type, path) => { calls.push([type, path]); return { mode: 'ultracode', effort: 'xhigh', tokens: 1200 } }
+    (type, path) => { calls.push([type, path]); return { mode: 'ultracode', effort: 'xhigh', tokens: 1200, prompts: 3 } }
   )
   assert.equal((await read('waiting'))?.status, 'waiting')
   const working = await read('working')
-  assert.deepEqual([working?.status, working?.effort, working?.tokens], ['ultracode', 'xhigh', 1200])
+  assert.deepEqual([working?.status, working?.effort, working?.tokens, working?.prompts], ['ultracode', 'xhigh', 1200, 3])
   assert.deepEqual(calls, [['claude', '/selected'], ['claude', '/selected']])
 })

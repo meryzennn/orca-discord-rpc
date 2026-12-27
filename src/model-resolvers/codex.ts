@@ -1,6 +1,7 @@
 import { join } from 'node:path'
+import { isRecord } from '../type-guards.ts'
 import type { AgentModelSources, DetailResolver, ModelResolver } from './types.ts'
-import { addTokens, lastMatch, lastModelIn, newestWorkspaceSession, nonEmpty, readLastModel, readLastRare } from './session-files.ts'
+import { addTokens, isPrompt, lastMatch, lastModelIn, newestWorkspaceSession, nonEmpty, readLastModel, readLastRare, readTotals } from './session-files.ts'
 
 const sessionFor = (worktreePath: string, sources: AgentModelSources): string | null =>
   newestWorkspaceSession(join(nonEmpty(sources.env('CODEX_HOME')) ?? join(sources.home, '.codex'), 'sessions'), worktreePath, 'codex')
@@ -27,5 +28,7 @@ export const codexDetails: DetailResolver = (worktreePath, sources) => {
   const log = sessionFor(worktreePath, sources)
   if (log === null) return {}
   const effort = readLastModel(log, lastEffortIn)
-  return { mode: effort === 'ultra' || effort === 'persistent' ? effort : null, effort, tokens: tokensIn(log) }
+  const { prompts } = readTotals(log, ({ type, payload }) =>
+    type === 'response_item' && isRecord(payload) && payload.role === 'user' && isPrompt(payload.content) ? 'prompt' : null)
+  return { mode: effort === 'ultra' || effort === 'persistent' ? effort : null, effort, prompts, tokens: tokensIn(log) }
 }

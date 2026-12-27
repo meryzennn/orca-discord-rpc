@@ -572,6 +572,7 @@ var HEAD_BYTES = 16 * 1024;
 var SESSIONS_SCANNED = 50;
 var MODEL_FIELD = /"model":"([^"]+)"/g;
 var CWD_FIELD = /"cwd":("(?:[^"\\]|\\.)*")/;
+var SUBAGENT_SESSION = /"source":\{"subagent"/;
 var IS_WINDOWS = process.platform === "win32";
 function lastModelIn(text) {
   let last = null;
@@ -615,7 +616,9 @@ function newestWorkspaceSession(sessions, worktreePath, layout) {
     return { file, at: statSync(file).mtimeMs };
   }).sort((a, b) => b.at - a.at).slice(0, SESSIONS_SCANNED);
   for (const { file } of recent) {
-    const cwd = CWD_FIELD.exec(readSlice(file, "head", HEAD_BYTES))?.[1];
+    const head = readSlice(file, "head", HEAD_BYTES);
+    if (SUBAGENT_SESSION.test(head)) continue;
+    const cwd = CWD_FIELD.exec(head)?.[1];
     if (cwd !== void 0 && samePath(normalizePath(JSON.parse(cwd)), wanted)) {
       return file;
     }
@@ -670,13 +673,13 @@ function addTokens(usage, ...fields) {
     return sum + (typeof value === "number" && Number.isFinite(value) ? Math.max(0, value) : 0);
   }, 0);
 }
-var sums = /* @__PURE__ */ new Map();
-function sumUsage(log, usageOf) {
+var counts = /* @__PURE__ */ new Map();
+function readTotals(log, entryOf) {
   const fd = openSync(log, "r");
   try {
     const size = fstatSync(fd).size;
-    let sum = sums.get(log);
-    if (!sum || sum.offset > size) sums.set(log, sum = { offset: 0, total: 0, id: null, counted: 0 });
+    let sum = counts.get(log);
+    if (!sum || sum.offset > size) counts.set(log, sum = { offset: 0, prompts: 0, tokens: 0, id: null, counted: 0 });
     let length = SUM_CHUNK_BYTES;
     while (sum.offset < size) {
       const buffer = Buffer.alloc(Math.min(length, size - sum.offset));
@@ -688,30 +691,40 @@ function sumUsage(log, usageOf) {
         continue;
       }
       for (const line of buffer.toString("utf8", 0, end).split("\n")) {
-        if (!line.includes('_tokens"') && !line.includes('"usage"')) continue;
         let entry;
         try {
           entry = JSON.parse(line);
         } catch {
           continue;
         }
-        const usage = isRecord(entry) ? usageOf(entry) : null;
-        if (usage === null) continue;
-        if (usage.id === void 0 || usage.id !== sum.id) {
-          sum.id = usage.id;
+        const found = isRecord(entry) ? entryOf(entry) : null;
+        if (found === null) continue;
+        if (found === "prompt") {
+          sum.prompts += 1;
+          continue;
+        }
+        if (found.id === void 0 || found.id !== sum.id) {
+          sum.id = found.id;
           sum.counted = 0;
         }
-        if (usage.tokens > sum.counted) {
-          sum.total += usage.tokens - sum.counted;
-          sum.counted = usage.tokens;
+        if (found.tokens > sum.counted) {
+          sum.tokens += found.tokens - sum.counted;
+          sum.counted = found.tokens;
         }
       }
       sum.offset += end + 1;
     }
-    return sum.total || null;
+    return { prompts: sum.prompts || null, tokens: sum.tokens || null };
   } finally {
     closeSync(fd);
   }
+}
+var NOT_TYPED = /^\s*(<|\[Request interrupted|# AGENTS\.md instructions)/;
+function isPrompt(content) {
+  if (typeof content === "string") return !NOT_TYPED.test(content);
+  if (!Array.isArray(content) || content.some((block) => isRecord(block) && block.type === "tool_result")) return false;
+  const first = content.find((block) => isRecord(block) && typeof block.text === "string");
+  return content.length > 0 && !(isRecord(first) && NOT_TYPED.test(first.text));
 }
 
 // src/model-resolvers/antigravity.ts
@@ -803,10 +816,10 @@ var resolveAntigravityModel = (worktreePath, sources) => newestAntigravityModel(
 var antigravityDetails = (worktreePath, sources) => {
   const log = antigravityTranscript(homeOf(sources), worktreePath);
   if (log === null) return {};
-  return {
-    // Unlike Codex, the logged input excludes cache reads.
-    tokens: sumUsage(log, (entry) => entry.source === "MODEL" ? { id: entry.step_index, tokens: addTokens(entry, "input_tokens", "output_tokens") } : null)
-  };
+  return readTotals(log, (entry) => {
+    if (entry.type === "USER_INPUT") return typeof entry.content === "string" && entry.content.includes("<USER_REQUEST>") ? "prompt" : null;
+    return entry.source === "MODEL" ? { id: entry.step_index, tokens: addTokens(entry, "input_tokens", "output_tokens") } : null;
+  });
 };
 
 // src/model-resolvers/claude.ts
@@ -849,7 +862,14 @@ var claudeDetails = (worktreePath, sources) => {
   return {
     mode: readLastRare(log, "ultra", lastUltraMarkerIn) === "enter" ? "ultracode" : null,
     effort: readLastRare(log, "effort", lastEffortIn),
-    tokens: sumUsage(log, ({ type, message, uuid }) => type === "assistant" && isRecord(message) && isRecord(message.usage) ? { id: message.id ?? uuid, tokens: addTokens(message.usage, "input_tokens", "output_tokens", "cache_creation_input_tokens") } : null)
+    ...readTotals(log, (entry) => {
+      const { type, message, uuid } = entry;
+      if (!isRecord(message)) return null;
+      if (type === "user") {
+        return !entry.isMeta && !entry.isSidechain && !entry.isCompactSummary && isPrompt(message.content) ? "prompt" : null;
+      }
+      return type === "assistant" && isRecord(message.usage) ? { id: message.id ?? uuid, tokens: addTokens(message.usage, "input_tokens", "output_tokens", "cache_creation_input_tokens") } : null;
+    })
   };
 };
 
@@ -872,7 +892,8 @@ var codexDetails = (worktreePath, sources) => {
   const log = sessionFor2(worktreePath, sources);
   if (log === null) return {};
   const effort = readLastModel(log, lastEffortIn2);
-  return { mode: effort === "ultra" || effort === "persistent" ? effort : null, effort, tokens: tokensIn(log) };
+  const { prompts } = readTotals(log, ({ type, payload }) => type === "response_item" && isRecord(payload) && payload.role === "user" && isPrompt(payload.content) ? "prompt" : null);
+  return { mode: effort === "ultra" || effort === "persistent" ? effort : null, effort, prompts, tokens: tokensIn(log) };
 };
 
 // src/model-resolvers/omp.ts
@@ -909,7 +930,11 @@ var detailsFrom = (home) => (worktreePath, sources) => {
   if (log === null) return {};
   return {
     effort: readLastRare(log, "effort", lastThinkingLevelIn),
-    tokens: sumUsage(log, ({ type, message, id }) => type === "message" && isRecord(message) && message.role === "assistant" && isRecord(message.usage) ? { id, tokens: addTokens(message.usage, "input", "output", "cacheWrite") } : null)
+    ...readTotals(log, ({ type, message, id }) => {
+      if (type !== "message" || !isRecord(message)) return null;
+      if (message.role === "user") return isPrompt(message.content) ? "prompt" : null;
+      return message.role === "assistant" && isRecord(message.usage) ? { id, tokens: addTokens(message.usage, "input", "output", "cacheWrite") } : null;
+    })
   };
 };
 var resolveOmpModel = modelFrom(".omp");
@@ -978,11 +1003,12 @@ function findAgentDetails(agentType, worktreePath, sources = defaultSources, reg
     if (id !== null) found = detailResolverFor(id)?.(worktreePath, sources) ?? {};
   } catch {
   }
-  const { mode = null, effort = null, tokens = null } = found;
+  const { mode = null, effort = null, tokens = null, prompts = null } = found;
   return {
     mode,
     effort: effort !== null && EFFORT_LEVEL.test(effort) && !NO_EFFORT.has(effort) ? effort : null,
-    tokens: showTokens ? tokens : null
+    tokens: showTokens ? tokens : null,
+    prompts
   };
 }
 function prettyModelName(raw) {
@@ -1394,6 +1420,7 @@ async function readPresenceState(runWorktreePs = runOrcaWorktreePs, resolveRepoU
     status: agentStatus(featured, details?.mode ?? null),
     effort: details?.effort ?? null,
     tokens: details?.tokens ?? null,
+    prompts: details?.prompts ?? null,
     branchName: branchNameFor(active),
     ...resolveRepoUrl ? { repoUrl: path ? await resolveRepoUrl(path) : null } : {}
   };
@@ -1470,6 +1497,9 @@ var presence_format_default = {
   artBaseUrl: "https://raw.githubusercontent.com/meryzennn/orca-discord-rpc/v0.5.0/assets",
   workspaceOne: "workspace",
   workspaceMany: "workspaces",
+  sessionPrefix: "This session: ",
+  promptOne: "prompt",
+  promptMany: "prompts",
   tokens: "tokens",
   privateProject: "Private Project",
   repositoryButton: "View Repository",
@@ -1510,9 +1540,18 @@ function formatTokens(tokens) {
   if (count < 1e3) return String(count);
   return count < 999500 ? `${Math.round(count / 1e3)}k` : `${Number((count / 1e6).toFixed(1))}M`;
 }
+function sessionText({ prompts, tokens }) {
+  const promptCount = countOf(prompts ?? 0);
+  const tokenCount = formatTokens(tokens);
+  const totals = [
+    ...promptCount ? [`${promptCount} ${promptCount === 1 ? FORMAT.promptOne : FORMAT.promptMany}`] : [],
+    ...tokenCount ? [`${tokenCount} ${FORMAT.tokens}`] : []
+  ];
+  return totals.length ? `${FORMAT.sessionPrefix}${totals.join(FORMAT.separator)}` : "";
+}
 function composeText(input) {
   if (input.agentName === null) {
-    return { details: FORMAT.noAgentTitle, state: FORMAT.noAgentState, iconText: "" };
+    return { details: FORMAT.noAgentTitle, state: FORMAT.noAgentState, iconText: "", sessionText: "" };
   }
   const count = countOf(input.runningAgentCount);
   const workspaces = countOf(input.activeWorkspaceCount);
@@ -1522,16 +1561,15 @@ function composeText(input) {
   const agent = field(clip(normalizeText(input.agentName), FIELD_LIMIT));
   const workspaceCount = `${workspaces} ${workspaces === 1 ? FORMAT.workspaceOne : FORMAT.workspaceMany}`;
   const folder = field(normalizeText(input.incognito ? FORMAT.privateProject : input.projectName));
-  const tokens = formatTokens(input.tokens);
-  const totals = tokens ? `${tokens} ${FORMAT.tokens}${FORMAT.separator}${workspaceCount}` : workspaceCount;
-  const workspaceSuffix = `${FORMAT.separator}${totals}`;
+  const workspaceSuffix = `${FORMAT.separator}${workspaceCount}`;
   const folderLine = folder ? clip(`${FORMAT.folderPrefix}${folder}`, Math.min(FOLDER_LIMIT, FIELD_LIMIT - workspaceSuffix.length)) : "";
   const model = field(normalizeText(input.model));
   const effort = input.effort ? `${FORMAT.separator}${input.effort}` : "";
   return {
     details: agent ? `${clip(agent, FIELD_LIMIT - agentSuffix.length)}${agentSuffix}` : "",
-    state: folderLine ? `${folderLine}${workspaceSuffix}` : totals,
-    iconText: model ? `${clip(model, FIELD_LIMIT - effort.length)}${effort}` : agent
+    state: folderLine ? `${folderLine}${workspaceSuffix}` : workspaceCount,
+    iconText: model ? `${clip(model, FIELD_LIMIT - effort.length)}${effort}` : agent,
+    sessionText: sessionText(input)
   };
 }
 
@@ -1549,6 +1587,7 @@ function buildActivity(input) {
     ...input.status !== void 0 ? { status: input.status } : {},
     ...input.effort !== void 0 ? { effort: input.effort } : {},
     ...input.tokens !== void 0 ? { tokens: input.tokens } : {},
+    ...input.prompts !== void 0 ? { prompts: input.prompts } : {},
     ...input.model !== void 0 ? { model: input.model } : {}
   });
   if (agent === null) return { details: text.details, state: text.state, startTimestamp: input.startedAt };
@@ -1560,7 +1599,8 @@ function buildActivity(input) {
   };
   const agentArt = {
     ...uploaded && agent.asset ? { largeImageKey: agent.asset } : { largeImageUrl: agent.imageUrl ?? art.scene },
-    largeImageText: text.iconText
+    // The small icon is taken by the branch here, so the model and the session share this tooltip.
+    largeImageText: clip([text.iconText, text.sessionText].filter(Boolean).join(FORMAT.separator), FIELD_LIMIT)
   };
   return {
     details: text.details,
@@ -1572,11 +1612,11 @@ function buildActivity(input) {
 }
 
 // src/presence-controller.ts
-var TOKEN_REFRESH_MS = 1e4;
+var TOTALS_REFRESH_MS = 1e4;
 function createPresenceController(deps) {
   const now = deps.now ?? (() => /* @__PURE__ */ new Date());
   let lastKey = null;
-  let lastTokens = "";
+  let lastTotals = "";
   let lastPushAt = 0;
   let sessionStartedAt = null;
   let lastEpoch = deps.connectionEpoch?.() ?? 0;
@@ -1614,8 +1654,8 @@ function createPresenceController(deps) {
         branch: state.branchName,
         repo: state.repoUrl ?? null
       });
-      const tokens = formatTokens(state.tokens);
-      if (key === lastKey && (tokens === lastTokens || now().getTime() - lastPushAt < TOKEN_REFRESH_MS)) {
+      const totals = sessionText(state);
+      if (key === lastKey && (totals === lastTotals || now().getTime() - lastPushAt < TOTALS_REFRESH_MS)) {
         return;
       }
       const startedAt = sessionStartedAt ?? now();
@@ -1628,6 +1668,7 @@ function createPresenceController(deps) {
         status: state.status,
         effort: state.effort ?? null,
         tokens: state.tokens ?? null,
+        prompts: state.prompts ?? null,
         branchName: state.branchName,
         repoUrl: state.repoUrl ?? null,
         startedAt,
@@ -1635,7 +1676,7 @@ function createPresenceController(deps) {
       });
       if (await deps.apply(activity).catch(() => false)) {
         lastKey = key;
-        lastTokens = tokens;
+        lastTotals = totals;
         lastPushAt = now().getTime();
         sessionStartedAt = startedAt;
       }
@@ -1844,6 +1885,7 @@ function buildPluginActivity(input) {
     ...input.status !== void 0 ? { status: input.status } : {},
     ...input.effort !== void 0 ? { effort: input.effort } : {},
     ...input.tokens !== void 0 ? { tokens: input.tokens } : {},
+    ...input.prompts !== void 0 ? { prompts: input.prompts } : {},
     ...input.model !== void 0 ? { model: input.model } : {}
   });
   if (agent === null) return { details: text.details, state: text.state, startTimestamp: input.startedAt };
@@ -1852,7 +1894,7 @@ function buildPluginActivity(input) {
     details: text.details,
     state: text.state,
     startTimestamp: input.startedAt,
-    largeImageText: FORMAT.brand,
+    largeImageText: text.sessionText || FORMAT.brand,
     ...uploaded ? { largeImageKey: registry.orcaIcon.asset } : { largeImageUrl: art.scene }
   };
   if (uploaded && agent.asset) activity.smallImageKey = agent.asset;

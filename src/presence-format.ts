@@ -68,6 +68,8 @@ export type TextInput = {
   effort?: string | null
   /** Tokens the featured agent's session has used; hidden when unknown. */
   tokens?: number | null
+  /** Prompts the user sent in that session; hidden when unknown. */
+  prompts?: number | null
 }
 
 export type PresenceText = {
@@ -75,6 +77,8 @@ export type PresenceText = {
   state: string
   /** Tooltip for the agent icon: the model and effort when known, else the agent's name. */
   iconText: string
+  /** Totals of the featured agent's session; empty when unknown. */
+  sessionText: string
 }
 
 function countOf(value: number): number {
@@ -82,7 +86,7 @@ function countOf(value: number): number {
 }
 
 /** "950", "42k", "3.2M"; empty when there is nothing to show. */
-export function formatTokens(tokens: number | null | undefined): string {
+function formatTokens(tokens: number | null | undefined): string {
   const count = countOf(tokens ?? 0)
   if (count === 0) return ''
   if (count < 1000) return String(count)
@@ -90,9 +94,20 @@ export function formatTokens(tokens: number | null | undefined): string {
   return count < 999_500 ? `${Math.round(count / 1000)}k` : `${Number((count / 1e6).toFixed(1))}M`
 }
 
+/** "This session: 11 prompts · 1.4M tokens", with only the parts that are known. */
+export function sessionText({ prompts, tokens }: Pick<TextInput, 'prompts' | 'tokens'>): string {
+  const promptCount = countOf(prompts ?? 0)
+  const tokenCount = formatTokens(tokens)
+  const totals = [
+    ...(promptCount ? [`${promptCount} ${promptCount === 1 ? FORMAT.promptOne : FORMAT.promptMany}`] : []),
+    ...(tokenCount ? [`${tokenCount} ${FORMAT.tokens}`] : [])
+  ]
+  return totals.length ? `${FORMAT.sessionPrefix}${totals.join(FORMAT.separator)}` : ''
+}
+
 export function composeText(input: TextInput): PresenceText {
   if (input.agentName === null) {
-    return { details: FORMAT.noAgentTitle, state: FORMAT.noAgentState, iconText: '' }
+    return { details: FORMAT.noAgentTitle, state: FORMAT.noAgentState, iconText: '', sessionText: '' }
   }
   const count = countOf(input.runningAgentCount)
   const workspaces = countOf(input.activeWorkspaceCount)
@@ -102,9 +117,7 @@ export function composeText(input: TextInput): PresenceText {
   const agent = field(clip(normalizeText(input.agentName), FIELD_LIMIT))
   const workspaceCount = `${workspaces} ${workspaces === 1 ? FORMAT.workspaceOne : FORMAT.workspaceMany}`
   const folder = field(normalizeText(input.incognito ? FORMAT.privateProject : input.projectName))
-  const tokens = formatTokens(input.tokens)
-  const totals = tokens ? `${tokens} ${FORMAT.tokens}${FORMAT.separator}${workspaceCount}` : workspaceCount
-  const workspaceSuffix = `${FORMAT.separator}${totals}`
+  const workspaceSuffix = `${FORMAT.separator}${workspaceCount}`
   const folderLine = folder
     ? clip(`${FORMAT.folderPrefix}${folder}`, Math.min(FOLDER_LIMIT, FIELD_LIMIT - workspaceSuffix.length))
     : ''
@@ -112,7 +125,8 @@ export function composeText(input: TextInput): PresenceText {
   const effort = input.effort ? `${FORMAT.separator}${input.effort}` : ''
   return {
     details: agent ? `${clip(agent, FIELD_LIMIT - agentSuffix.length)}${agentSuffix}` : '',
-    state: folderLine ? `${folderLine}${workspaceSuffix}` : totals,
-    iconText: model ? `${clip(model, FIELD_LIMIT - effort.length)}${effort}` : agent
+    state: folderLine ? `${folderLine}${workspaceSuffix}` : workspaceCount,
+    iconText: model ? `${clip(model, FIELD_LIMIT - effort.length)}${effort}` : agent,
+    sessionText: sessionText(input)
   }
 }

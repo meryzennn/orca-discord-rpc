@@ -331,7 +331,7 @@ describe('createPresenceController', () => {
   })
 })
 
-it('sends a new token count at most every 10 seconds, and an effort change at once', async () => {
+it('sends new session totals at most every 10 seconds, and an effort change at once', async () => {
   const h = harness({ ...RUNNING, model: 'Claude Opus 5.6', effort: 'high', tokens: 42_000 })
   const poll = async (seconds: number, change: Partial<PresenceState>): Promise<number> => {
     h.setNow(new Date(T0.getTime() + seconds * 1000))
@@ -345,6 +345,6 @@ it('sends a new token count at most every 10 seconds, and an effort change at on
   assert.equal(await poll(20, { tokens: 44_000 }), 2, 'too soon')
   assert.equal(await poll(26, { tokens: 45_000 }), 3)
   assert.equal(await poll(27, { tokens: 45_000, effort: 'xhigh' }), 4)
-  assert.equal(h.applied[3]?.state, '📁 orca · 45k tokens · 1 workspace')
-  assert.equal(h.applied[3]?.largeImageText, 'Claude Opus 5.6 · xhigh')
+  assert.equal(h.applied[3]?.state, '📁 orca · 1 workspace')
+  assert.equal(h.applied[3]?.largeImageText, 'Claude Opus 5.6 · xhigh · This session: 45k tokens')
 })

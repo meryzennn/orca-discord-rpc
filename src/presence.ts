@@ -17,6 +17,8 @@ export type PresenceInput = {
   effort?: string | null
   /** Tokens the featured agent's session has used, when its session log records them. */
   tokens?: number | null
+  /** Prompts the user sent in that session, when its log records them. */
+  prompts?: number | null
   /** Shown as the branch icon's tooltip; the second line carries the folder instead. */
   branchName?: string | null
   repoUrl?: string | null
@@ -45,7 +47,7 @@ export type PresenceActivity = {
   buttons?: { label: string; url: string }[]
 }
 
-/** The daemon layout: the status scene with the model tooltip, and the status badge with the branch tooltip. */
+/** The daemon layout: the status scene with the model and session tooltip, and the status badge with the branch tooltip. */
 export function buildActivity(input: PresenceInput): PresenceActivity {
   const registry = input.registry ?? builtinRegistry
   const uploaded = input.useUploadedArt === true
@@ -59,6 +61,7 @@ export function buildActivity(input: PresenceInput): PresenceActivity {
     ...(input.status !== undefined ? { status: input.status } : {}),
     ...(input.effort !== undefined ? { effort: input.effort } : {}),
     ...(input.tokens !== undefined ? { tokens: input.tokens } : {}),
+    ...(input.prompts !== undefined ? { prompts: input.prompts } : {}),
     ...(input.model !== undefined ? { model: input.model } : {})
   })
   if (agent === null) return { details: text.details, state: text.state, startTimestamp: input.startedAt }
@@ -71,7 +74,8 @@ export function buildActivity(input: PresenceInput): PresenceActivity {
   }
   const agentArt = {
     ...(uploaded && agent.asset ? { largeImageKey: agent.asset } : { largeImageUrl: agent.imageUrl ?? art.scene }),
-    largeImageText: text.iconText
+    // The small icon is taken by the branch here, so the model and the session share this tooltip.
+    largeImageText: clip([text.iconText, text.sessionText].filter(Boolean).join(FORMAT.separator), FIELD_LIMIT)
   }
   return {
     details: text.details,
