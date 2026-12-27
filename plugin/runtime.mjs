@@ -414,7 +414,8 @@ var agents_default = {
       name: "MiniMax Code"
     },
     pi: {
-      name: "Pi"
+      name: "Pi",
+      modelResolver: "pi"
     },
     "prime-agent": {
       name: "Prime Agent"
@@ -649,6 +650,69 @@ function readSlice(path, end, bytes) {
     closeSync(fd);
   }
 }
+var lastFound = /* @__PURE__ */ new Map();
+function readLastRare(log, name, parse) {
+  const key = `${name}:${log}`;
+  const { size } = statSync(log);
+  const seen = lastFound.get(key);
+  const known = seen && seen.size <= size ? seen : null;
+  const value = readLastModel(log, parse, known ? Math.max(0, known.size - MODEL_OVERLAP_BYTES) : 0) ?? known?.value ?? null;
+  lastFound.set(key, { size, value });
+  return value;
+}
+function lastMatch(pattern) {
+  return (text) => [...text.matchAll(pattern)].at(-1)?.[1] ?? null;
+}
+var SUM_CHUNK_BYTES = 1024 * 1024;
+function addTokens(usage, ...fields) {
+  return fields.reduce((sum, name) => {
+    const value = usage[name];
+    return sum + (typeof value === "number" && Number.isFinite(value) ? Math.max(0, value) : 0);
+  }, 0);
+}
+var sums = /* @__PURE__ */ new Map();
+function sumUsage(log, usageOf) {
+  const fd = openSync(log, "r");
+  try {
+    const size = fstatSync(fd).size;
+    let sum = sums.get(log);
+    if (!sum || sum.offset > size) sums.set(log, sum = { offset: 0, total: 0, id: null, counted: 0 });
+    let length = SUM_CHUNK_BYTES;
+    while (sum.offset < size) {
+      const buffer = Buffer.alloc(Math.min(length, size - sum.offset));
+      const read = readSync(fd, buffer, 0, buffer.length, sum.offset);
+      const end = buffer.lastIndexOf(10, read - 1);
+      if (read === 0 || end < 0) {
+        if (read === 0 || sum.offset + read >= size) break;
+        length *= 2;
+        continue;
+      }
+      for (const line of buffer.toString("utf8", 0, end).split("\n")) {
+        if (!line.includes('_tokens"') && !line.includes('"usage"')) continue;
+        let entry;
+        try {
+          entry = JSON.parse(line);
+        } catch {
+          continue;
+        }
+        const usage = isRecord(entry) ? usageOf(entry) : null;
+        if (usage === null) continue;
+        if (usage.id === void 0 || usage.id !== sum.id) {
+          sum.id = usage.id;
+          sum.counted = 0;
+        }
+        if (usage.tokens > sum.counted) {
+          sum.total += usage.tokens - sum.counted;
+          sum.counted = usage.tokens;
+        }
+      }
+      sum.offset += end + 1;
+    }
+    return sum.total || null;
+  } finally {
+    closeSync(fd);
+  }
+}
 
 // src/model-resolvers/antigravity.ts
 var SETTINGS_CHANGE = /<USER_SETTINGS_CHANGE>([\s\S]*?)<\/USER_SETTINGS_CHANGE>/g;
@@ -721,22 +785,32 @@ function newestAntigravityConversation(agyHome, worktreePath) {
   }
   return null;
 }
+function antigravityTranscript(agyHome, worktreePath) {
+  const conversationId = newestAntigravityConversation(agyHome, worktreePath);
+  if (!conversationId) return null;
+  const transcript = join2(agyHome, "brain", conversationId, ".system_generated", "logs", "transcript.jsonl");
+  return existsSync3(transcript) ? transcript : null;
+}
 function newestAntigravityModel(agyHome, worktreePath) {
   if (!existsSync3(agyHome)) return null;
-  const conversationId = newestAntigravityConversation(agyHome, worktreePath);
-  if (conversationId) {
-    const transcript = join2(agyHome, "brain", conversationId, ".system_generated", "logs", "transcript.jsonl");
-    if (existsSync3(transcript)) {
-      const fromTranscript = readLastModel(transcript, lastAntigravityModelIn);
-      if (fromTranscript) return fromTranscript;
-    }
-  }
+  const transcript = antigravityTranscript(agyHome, worktreePath);
+  const fromTranscript = transcript && readLastModel(transcript, lastAntigravityModelIn);
+  if (fromTranscript) return fromTranscript;
   return defaultAntigravityModel(agyHome);
 }
-var resolveAntigravityModel = (worktreePath, sources) => newestAntigravityModel(nonEmpty(sources.env("ANTIGRAVITY_HOME")) ?? join2(sources.home, ".gemini", "antigravity-cli"), worktreePath);
+var homeOf = (sources) => nonEmpty(sources.env("ANTIGRAVITY_HOME")) ?? join2(sources.home, ".gemini", "antigravity-cli");
+var resolveAntigravityModel = (worktreePath, sources) => newestAntigravityModel(homeOf(sources), worktreePath);
+var antigravityDetails = (worktreePath, sources) => {
+  const log = antigravityTranscript(homeOf(sources), worktreePath);
+  if (log === null) return {};
+  return {
+    // Unlike Codex, the logged input excludes cache reads.
+    tokens: sumUsage(log, (entry) => entry.source === "MODEL" ? { id: entry.step_index, tokens: addTokens(entry, "input_tokens", "output_tokens") } : null)
+  };
+};
 
 // src/model-resolvers/claude.ts
-import { existsSync as existsSync4, readdirSync as readdirSync2, statSync as statSync2 } from "node:fs";
+import { existsSync as existsSync4, readdirSync as readdirSync2 } from "node:fs";
 import { join as join3 } from "node:path";
 function claudeProjectSlug(path) {
   return path.replace(/[^A-Za-z0-9]/g, "-");
@@ -757,32 +831,48 @@ var resolveClaudeModel = (worktreePath, sources) => {
   const log = sessionFor(worktreePath, sources);
   return log === null ? null : readLastModel(log, lastModelIn);
 };
-var ULTRA_MARKER = /"attachment":\{"type":"ultra_effort_(enter|exit)"/g;
-var lastUltraMarkerIn = (text) => [...text.matchAll(ULTRA_MARKER)].at(-1)?.[1] ?? null;
-var scanned = null;
-var resolveClaudeMode = (worktreePath, sources) => {
+var lastUltraMarkerIn = lastMatch(/"attachment":\{"type":"ultra_effort_(enter|exit)"/g);
+function lastEffortIn(text) {
+  for (const line of text.split("\n").reverse()) {
+    if (!line.includes('"effort"')) continue;
+    try {
+      const entry = JSON.parse(line);
+      if (isRecord(entry) && entry.type === "assistant" && typeof entry.effort === "string") return entry.effort;
+    } catch {
+    }
+  }
+  return null;
+}
+var claudeDetails = (worktreePath, sources) => {
   const log = sessionFor(worktreePath, sources);
-  if (log === null) return null;
-  const { size } = statSync2(log);
-  const known = scanned?.log === log && scanned.size <= size ? scanned : null;
-  const marker = readLastModel(log, lastUltraMarkerIn, known ? Math.max(0, known.size - MODEL_OVERLAP_BYTES) : 0) ?? known?.marker ?? null;
-  scanned = { log, size, marker };
-  return marker === "enter" ? "ultracode" : null;
+  if (log === null) return {};
+  return {
+    mode: readLastRare(log, "ultra", lastUltraMarkerIn) === "enter" ? "ultracode" : null,
+    effort: readLastRare(log, "effort", lastEffortIn),
+    tokens: sumUsage(log, ({ type, message, uuid }) => type === "assistant" && isRecord(message) && isRecord(message.usage) ? { id: message.id ?? uuid, tokens: addTokens(message.usage, "input_tokens", "output_tokens", "cache_creation_input_tokens") } : null)
+  };
 };
 
 // src/model-resolvers/codex.ts
 import { join as join4 } from "node:path";
 var sessionFor2 = (worktreePath, sources) => newestWorkspaceSession(join4(nonEmpty(sources.env("CODEX_HOME")) ?? join4(sources.home, ".codex"), "sessions"), worktreePath, "codex");
-var EFFORT_FIELD = /"effort":"([^"]+)"/g;
-var lastEffortIn = (text) => [...text.matchAll(EFFORT_FIELD)].at(-1)?.[1] ?? null;
-var resolveCodexMode = (worktreePath, sources) => {
-  const log = sessionFor2(worktreePath, sources);
-  const effort = log === null ? null : readLastModel(log, lastEffortIn);
-  return effort === "ultra" || effort === "persistent" ? effort : null;
-};
+var lastEffortIn2 = lastMatch(/"effort":"([^"]+)"/g);
 var resolveCodexModel = (worktreePath, sources) => {
   const log = sessionFor2(worktreePath, sources);
   return log === null ? null : readLastModel(log, lastModelIn);
+};
+var lastUsageIn = lastMatch(/"total_token_usage":(\{[^{}]*\})/g);
+function tokensIn(log) {
+  const json = readLastRare(log, "tokens", lastUsageIn);
+  if (json === null) return null;
+  const usage = JSON.parse(json);
+  return Math.max(0, addTokens(usage, "input_tokens", "output_tokens") - addTokens(usage, "cached_input_tokens")) || null;
+}
+var codexDetails = (worktreePath, sources) => {
+  const log = sessionFor2(worktreePath, sources);
+  if (log === null) return {};
+  const effort = readLastModel(log, lastEffortIn2);
+  return { mode: effort === "ultra" || effort === "persistent" ? effort : null, effort, tokens: tokensIn(log) };
 };
 
 // src/model-resolvers/omp.ts
@@ -794,7 +884,7 @@ function lastOmpModelIn(text) {
       const entry = JSON.parse(line);
       if (entry === null || typeof entry !== "object" || !("type" in entry)) continue;
       let model = null;
-      if (entry.type === "model_change" && "model" in entry) model = entry.model;
+      if (entry.type === "model_change") model = "model" in entry ? entry.model : "modelId" in entry ? entry.modelId : null;
       else if (entry.type === "message" && "message" in entry) {
         const message = entry.message;
         if (message !== null && typeof message === "object" && "role" in message && message.role === "assistant" && "model" in message) model = message.model;
@@ -805,25 +895,48 @@ function lastOmpModelIn(text) {
   }
   return last;
 }
-var resolveOmpModel = (worktreePath, sources) => {
-  const agentDir = nonEmpty(sources.env("PI_CODING_AGENT_DIR")) ?? join5(sources.home, ".omp", "agent");
-  const log = newestWorkspaceSession(join5(agentDir, "sessions"), worktreePath, "omp");
+var sessionFor3 = (home, worktreePath, sources) => {
+  const agentDir = nonEmpty(sources.env("PI_CODING_AGENT_DIR")) ?? join5(sources.home, home, "agent");
+  return newestWorkspaceSession(join5(agentDir, "sessions"), worktreePath, "omp");
+};
+var modelFrom = (home) => (worktreePath, sources) => {
+  const log = sessionFor3(home, worktreePath, sources);
   return log === null ? null : readLastModel(log, lastOmpModelIn);
 };
+var lastThinkingLevelIn = lastMatch(/"type":"thinking_level_change"[^\n]*?"thinkingLevel":"([^"]+)"/g);
+var detailsFrom = (home) => (worktreePath, sources) => {
+  const log = sessionFor3(home, worktreePath, sources);
+  if (log === null) return {};
+  return {
+    effort: readLastRare(log, "effort", lastThinkingLevelIn),
+    tokens: sumUsage(log, ({ type, message, id }) => type === "message" && isRecord(message) && message.role === "assistant" && isRecord(message.usage) ? { id, tokens: addTokens(message.usage, "input", "output", "cacheWrite") } : null)
+  };
+};
+var resolveOmpModel = modelFrom(".omp");
+var ompDetails = detailsFrom(".omp");
+var resolvePiModel = modelFrom(".pi");
+var piDetails = detailsFrom(".pi");
 
 // src/model-resolvers/index.ts
 var MODEL_RESOLVERS = {
   claude: resolveClaudeModel,
   codex: resolveCodexModel,
   omp: resolveOmpModel,
+  pi: resolvePiModel,
   antigravity: resolveAntigravityModel
 };
-var MODE_RESOLVERS = { claude: resolveClaudeMode, codex: resolveCodexMode };
+var DETAIL_RESOLVERS = {
+  claude: claudeDetails,
+  codex: codexDetails,
+  omp: ompDetails,
+  pi: piDetails,
+  antigravity: antigravityDetails
+};
 function modelResolverFor(id) {
   return Object.hasOwn(MODEL_RESOLVERS, id) ? MODEL_RESOLVERS[id] ?? null : null;
 }
-function modeResolverFor(id) {
-  return Object.hasOwn(MODE_RESOLVERS, id) ? MODE_RESOLVERS[id] ?? null : null;
+function detailResolverFor(id) {
+  return Object.hasOwn(DETAIL_RESOLVERS, id) ? DETAIL_RESOLVERS[id] ?? null : null;
 }
 
 // src/agent-model.ts
@@ -856,14 +969,21 @@ function findAgentModel(agentType, worktreePath, sources = defaultSources, regis
     return null;
   }
 }
-function findAgentMode(agentType, worktreePath, sources = defaultSources, registry = builtinRegistry) {
-  if (!agentType || !worktreePath) return null;
-  const { modelResolver } = registry.resolve(agentType);
+var EFFORT_LEVEL = /^[a-z][a-z0-9-]{0,31}$/;
+var NO_EFFORT = /* @__PURE__ */ new Set(["none", "off", "default"]);
+function findAgentDetails(agentType, worktreePath, sources = defaultSources, registry = builtinRegistry, showTokens = true) {
+  const id = agentType && worktreePath ? registry.resolve(agentType).modelResolver : null;
+  let found = {};
   try {
-    return modelResolver === null ? null : modeResolverFor(modelResolver)?.(worktreePath, sources) ?? null;
+    if (id !== null) found = detailResolverFor(id)?.(worktreePath, sources) ?? {};
   } catch {
-    return null;
   }
+  const { mode = null, effort = null, tokens = null } = found;
+  return {
+    mode,
+    effort: effort !== null && EFFORT_LEVEL.test(effort) && !NO_EFFORT.has(effort) ? effort : null,
+    tokens: showTokens ? tokens : null
+  };
 }
 function prettyModelName(raw) {
   let id = raw.trim();
@@ -918,7 +1038,7 @@ function loadConfig(options = {}) {
   const fileClientId = typeof file?.clientId === "string" ? file.clientId : void 0;
   const clientId = envClientId && envClientId.length > 0 ? envClientId : fileClientId && fileClientId.length > 0 ? fileClientId : DEFAULT_CLIENT_ID;
   const useUploadedArt = env.ORCA_DISCORD_UPLOADED_ART === "1" || file?.useUploadedArt === true;
-  return { clientId, pollMs: readPollMs(file?.pollMs), useUploadedArt, agents: file?.agents };
+  return { clientId, pollMs: readPollMs(file?.pollMs), useUploadedArt, showTokens: file?.showTokens !== false, agents: file?.agents };
 }
 function readConfigFile(path, log) {
   let text;
@@ -1257,20 +1377,23 @@ ${diagnostics.join("\n")}`;
     );
   });
 }
-async function readPresenceState(runWorktreePs = runOrcaWorktreePs, resolveRepoUrl, findModel = findAgentModel, findMode = findAgentMode) {
+async function readPresenceState(runWorktreePs = runOrcaWorktreePs, resolveRepoUrl, findModel = findAgentModel, findDetails = findAgentDetails) {
   const worktrees = parseWorktreePs(await runWorktreePs());
   if (worktrees === null) return null;
   const active = selectActiveWorktree(worktrees);
   const path = typeof active?.path === "string" ? active.path : null;
   const featured = featuredAgent(active);
   const agentType = typeof featured?.agentType === "string" ? featured.agentType : null;
+  const details = agentType === null ? null : findDetails(agentType, path);
   return {
     projectName: projectNameFor(active),
     // Why the agent type and not a label: the builder owns naming and art for it.
     agentType,
     model: agentType === null ? null : findModel(agentType, path),
     ...activityCounts(worktrees),
-    status: agentStatus(featured, featured?.state === "working" ? findMode(agentType, path) : null),
+    status: agentStatus(featured, details?.mode ?? null),
+    effort: details?.effort ?? null,
+    tokens: details?.tokens ?? null,
     branchName: branchNameFor(active),
     ...resolveRepoUrl ? { repoUrl: path ? await resolveRepoUrl(path) : null } : {}
   };
@@ -1347,6 +1470,7 @@ var presence_format_default = {
   artBaseUrl: "https://raw.githubusercontent.com/meryzennn/orca-discord-rpc/v0.5.0/assets",
   workspaceOne: "workspace",
   workspaceMany: "workspaces",
+  tokens: "tokens",
   privateProject: "Private Project",
   repositoryButton: "View Repository",
   branchFallback: "Branch"
@@ -1380,6 +1504,12 @@ function field(value) {
 function countOf(value) {
   return Number.isFinite(value) ? Math.max(0, Math.trunc(value)) : 0;
 }
+function formatTokens(tokens) {
+  const count = countOf(tokens ?? 0);
+  if (count === 0) return "";
+  if (count < 1e3) return String(count);
+  return count < 999500 ? `${Math.round(count / 1e3)}k` : `${Number((count / 1e6).toFixed(1))}M`;
+}
 function composeText(input) {
   if (input.agentName === null) {
     return { details: FORMAT.noAgentTitle, state: FORMAT.noAgentState, iconText: "" };
@@ -1392,12 +1522,16 @@ function composeText(input) {
   const agent = field(clip(normalizeText(input.agentName), FIELD_LIMIT));
   const workspaceCount = `${workspaces} ${workspaces === 1 ? FORMAT.workspaceOne : FORMAT.workspaceMany}`;
   const folder = field(normalizeText(input.incognito ? FORMAT.privateProject : input.projectName));
-  const workspaceSuffix = `${FORMAT.separator}${workspaceCount}`;
+  const tokens = formatTokens(input.tokens);
+  const totals = tokens ? `${tokens} ${FORMAT.tokens}${FORMAT.separator}${workspaceCount}` : workspaceCount;
+  const workspaceSuffix = `${FORMAT.separator}${totals}`;
   const folderLine = folder ? clip(`${FORMAT.folderPrefix}${folder}`, Math.min(FOLDER_LIMIT, FIELD_LIMIT - workspaceSuffix.length)) : "";
+  const model = field(normalizeText(input.model));
+  const effort = input.effort ? `${FORMAT.separator}${input.effort}` : "";
   return {
     details: agent ? `${clip(agent, FIELD_LIMIT - agentSuffix.length)}${agentSuffix}` : "",
-    state: folderLine ? `${folderLine}${workspaceSuffix}` : workspaceCount,
-    iconText: field(clip(normalizeText(input.model), FIELD_LIMIT)) || agent
+    state: folderLine ? `${folderLine}${workspaceSuffix}` : totals,
+    iconText: model ? `${clip(model, FIELD_LIMIT - effort.length)}${effort}` : agent
   };
 }
 
@@ -1413,6 +1547,8 @@ function buildActivity(input) {
     activeWorkspaceCount: input.activeWorkspaceCount,
     ...input.incognito !== void 0 ? { incognito: input.incognito } : {},
     ...input.status !== void 0 ? { status: input.status } : {},
+    ...input.effort !== void 0 ? { effort: input.effort } : {},
+    ...input.tokens !== void 0 ? { tokens: input.tokens } : {},
     ...input.model !== void 0 ? { model: input.model } : {}
   });
   if (agent === null) return { details: text.details, state: text.state, startTimestamp: input.startedAt };
@@ -1436,9 +1572,12 @@ function buildActivity(input) {
 }
 
 // src/presence-controller.ts
+var TOKEN_REFRESH_MS = 1e4;
 function createPresenceController(deps) {
   const now = deps.now ?? (() => /* @__PURE__ */ new Date());
   let lastKey = null;
+  let lastTokens = "";
+  let lastPushAt = 0;
   let sessionStartedAt = null;
   let lastEpoch = deps.connectionEpoch?.() ?? 0;
   return {
@@ -1468,13 +1607,15 @@ function createPresenceController(deps) {
         project: state.projectName,
         agent: state.agentType,
         model: state.model ?? null,
+        effort: state.effort ?? null,
         count: state.runningAgentCount,
         workspaces: state.activeWorkspaceCount,
         status: state.status ?? null,
         branch: state.branchName,
         repo: state.repoUrl ?? null
       });
-      if (key === lastKey) {
+      const tokens = formatTokens(state.tokens);
+      if (key === lastKey && (tokens === lastTokens || now().getTime() - lastPushAt < TOKEN_REFRESH_MS)) {
         return;
       }
       const startedAt = sessionStartedAt ?? now();
@@ -1485,6 +1626,8 @@ function createPresenceController(deps) {
         runningAgentCount: state.runningAgentCount,
         activeWorkspaceCount: state.activeWorkspaceCount,
         status: state.status,
+        effort: state.effort ?? null,
+        tokens: state.tokens ?? null,
         branchName: state.branchName,
         repoUrl: state.repoUrl ?? null,
         startedAt,
@@ -1492,6 +1635,8 @@ function createPresenceController(deps) {
       });
       if (await deps.apply(activity).catch(() => false)) {
         lastKey = key;
+        lastTokens = tokens;
+        lastPushAt = now().getTime();
         sessionStartedAt = startedAt;
       }
     },
@@ -1568,7 +1713,7 @@ function createPresenceRuntime(options) {
       void 0,
       void 0,
       (agentType, path) => findAgentModel(agentType, path, void 0, registry),
-      (agentType, path) => findAgentMode(agentType, path, void 0, registry)
+      (agentType, path) => findAgentDetails(agentType, path, void 0, registry, options.showTokens)
     ),
     apply: (activity) => discord.apply(activity),
     clear: () => discord.clear(),
@@ -1697,6 +1842,8 @@ function buildPluginActivity(input) {
     activeWorkspaceCount: input.activeWorkspaceCount,
     ...input.incognito !== void 0 ? { incognito: input.incognito } : {},
     ...input.status !== void 0 ? { status: input.status } : {},
+    ...input.effort !== void 0 ? { effort: input.effort } : {},
+    ...input.tokens !== void 0 ? { tokens: input.tokens } : {},
     ...input.model !== void 0 ? { model: input.model } : {}
   });
   if (agent === null) return { details: text.details, state: text.state, startTimestamp: input.startedAt };
@@ -2042,7 +2189,7 @@ async function activate(orca) {
       () => runOrcaWorktreePs(process.execPath, cliArgs, signal),
       (path) => readRepoUrl(path, signal),
       (agentType, path) => findAgentModel(agentType, path, void 0, registry),
-      (agentType, path) => findAgentMode(agentType, path, void 0, registry)
+      (agentType, path) => findAgentDetails(agentType, path, void 0, registry, config.showTokens)
     ),
     transport: createDiscordPresence(config.clientId, (clientId) => createDiscordIpcClient(clientId, paths))
   }), () => updateInstalledPlugin(process.execPath, cliArgs));

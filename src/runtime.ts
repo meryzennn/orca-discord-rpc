@@ -3,7 +3,7 @@ import { createPresenceController, type PresenceState } from './presence-control
 import { createOrcaGatedStateReader, type OrcaGatedReader } from './orca-gated-reader.ts'
 import { isOrcaRunning } from './orca-process.ts'
 import { readPresenceState } from './orca-reader.ts'
-import { findAgentMode, findAgentModel } from './agent-model.ts'
+import { findAgentDetails, findAgentModel } from './agent-model.ts'
 import { builtinRegistry, type AgentRegistry } from './agent-registry.ts'
 import { buildActivity, type PresenceActivity, type PresenceInput } from './presence.ts'
 
@@ -31,6 +31,8 @@ export type PresenceRuntimeOptions = {
   clientId: string
   pollMs: number
   useUploadedArt: boolean
+  /** False hides the token count. */
+  showTokens?: boolean
   buildActivity?: (input: PresenceInput) => PresenceActivity
   /** Names, artwork and model lookup for agent ids; the built-in entries when absent. */
   registry?: AgentRegistry
@@ -60,7 +62,7 @@ export function createPresenceRuntime(options: PresenceRuntimeOptions): Presence
     isOrcaRunning,
     readState: () => readPresenceState(undefined, undefined,
       (agentType, path) => findAgentModel(agentType, path, undefined, registry),
-      (agentType, path) => findAgentMode(agentType, path, undefined, registry)),
+      (agentType, path) => findAgentDetails(agentType, path, undefined, registry, options.showTokens)),
     apply: (activity) => discord!.apply(activity),
     clear: () => discord!.clear(),
     connectionGeneration: () => discord!.connectionGeneration(),

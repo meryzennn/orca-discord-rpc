@@ -21,7 +21,7 @@ Everything Discord shows is composed in `src/presence-format.ts` from the words 
 
 Model lookup is one small module per agent in `src/model-resolvers/`, selected by the registry's `modelResolver` id. To support a new session layout, add a resolver module, register it in `src/model-resolvers/index.ts`, and reference it from `config/agents.json`.
 
-`src/agent-status.ts` turns the state Orca reports into one status for the plugin and the daemon. Modes that Orca does not report have a mode resolver next to the model resolver: Claude Code logs an `ultra_effort_enter` or `ultra_effort_exit` attachment when Ultracode changes, and Codex records `ultra` or `persistent` as the `effort` of a turn. Both are internal log formats of those tools and can change.
+`src/agent-status.ts` turns the state Orca reports into one status for the plugin and the daemon. Modes, effort and token counts, which Orca does not report, come from the detail resolver next to each model resolver. Token sums read only what a log gained since the last poll, and a new count alone is sent to Discord at most every 10 seconds. For modes, Claude Code logs an `ultra_effort_enter` or `ultra_effort_exit` attachment when Ultracode changes, and Codex records `ultra` or `persistent` as the `effort` of a turn. Both are internal log formats of those tools and can change.
 
 ## Status animations
 

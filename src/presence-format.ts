@@ -64,17 +64,30 @@ export type TextInput = {
   activeWorkspaceCount: number
   /** What the featured agent is doing; working when absent. */
   status?: AgentStatus
+  /** Reasoning effort, shown after the model. */
+  effort?: string | null
+  /** Tokens the featured agent's session has used; hidden when unknown. */
+  tokens?: number | null
 }
 
 export type PresenceText = {
   details: string
   state: string
-  /** Tooltip for the agent icon: the model when known, else the agent's name. */
+  /** Tooltip for the agent icon: the model and effort when known, else the agent's name. */
   iconText: string
 }
 
 function countOf(value: number): number {
   return Number.isFinite(value) ? Math.max(0, Math.trunc(value)) : 0
+}
+
+/** "950", "42k", "3.2M"; empty when there is nothing to show. */
+export function formatTokens(tokens: number | null | undefined): string {
+  const count = countOf(tokens ?? 0)
+  if (count === 0) return ''
+  if (count < 1000) return String(count)
+  // 999,500 rounds up to a million, not to "1000k".
+  return count < 999_500 ? `${Math.round(count / 1000)}k` : `${Number((count / 1e6).toFixed(1))}M`
 }
 
 export function composeText(input: TextInput): PresenceText {
@@ -89,13 +102,17 @@ export function composeText(input: TextInput): PresenceText {
   const agent = field(clip(normalizeText(input.agentName), FIELD_LIMIT))
   const workspaceCount = `${workspaces} ${workspaces === 1 ? FORMAT.workspaceOne : FORMAT.workspaceMany}`
   const folder = field(normalizeText(input.incognito ? FORMAT.privateProject : input.projectName))
-  const workspaceSuffix = `${FORMAT.separator}${workspaceCount}`
+  const tokens = formatTokens(input.tokens)
+  const totals = tokens ? `${tokens} ${FORMAT.tokens}${FORMAT.separator}${workspaceCount}` : workspaceCount
+  const workspaceSuffix = `${FORMAT.separator}${totals}`
   const folderLine = folder
     ? clip(`${FORMAT.folderPrefix}${folder}`, Math.min(FOLDER_LIMIT, FIELD_LIMIT - workspaceSuffix.length))
     : ''
+  const model = field(normalizeText(input.model))
+  const effort = input.effort ? `${FORMAT.separator}${input.effort}` : ''
   return {
     details: agent ? `${clip(agent, FIELD_LIMIT - agentSuffix.length)}${agentSuffix}` : '',
-    state: folderLine ? `${folderLine}${workspaceSuffix}` : workspaceCount,
-    iconText: field(clip(normalizeText(input.model), FIELD_LIMIT)) || agent
+    state: folderLine ? `${folderLine}${workspaceSuffix}` : totals,
+    iconText: model ? `${clip(model, FIELD_LIMIT - effort.length)}${effort}` : agent
   }
 }

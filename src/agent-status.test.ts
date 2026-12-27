@@ -27,16 +27,16 @@ it('shows a mode only while the agent works', () => {
   assert.equal(agentStatus({ state: 'done' }, 'ultracode', NOW), 'idle')
 })
 
-it('looks the mode up only for a working agent', async () => {
+it('reads the details once for the featured agent and passes them on', async () => {
   const calls: unknown[][] = []
   const read = (state: string) => readPresenceState(
     async () => JSON.stringify({ ok: true, result: { worktrees: [
       { isActive: true, path: '/selected', agents: [{ agentType: 'claude', state }] }] } }),
     undefined, () => null,
-    (type, path) => { calls.push([type, path]); return 'ultracode' }
+    (type, path) => { calls.push([type, path]); return { mode: 'ultracode', effort: 'xhigh', tokens: 1200 } }
   )
   assert.equal((await read('waiting'))?.status, 'waiting')
-  assert.deepEqual(calls, [])
-  assert.equal((await read('working'))?.status, 'ultracode')
-  assert.deepEqual(calls, [['claude', '/selected']])
+  const working = await read('working')
+  assert.deepEqual([working?.status, working?.effort, working?.tokens], ['ultracode', 'xhigh', 1200])
+  assert.deepEqual(calls, [['claude', '/selected'], ['claude', '/selected']])
 })

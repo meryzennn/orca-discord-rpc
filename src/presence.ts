@@ -13,6 +13,10 @@ export type PresenceInput = {
   activeWorkspaceCount: number
   /** What the featured agent is doing; working when absent. */
   status?: AgentStatus
+  /** The featured agent's reasoning effort, when its session log records it. */
+  effort?: string | null
+  /** Tokens the featured agent's session has used, when its session log records them. */
+  tokens?: number | null
   /** Shown as the branch icon's tooltip; the second line carries the folder instead. */
   branchName?: string | null
   repoUrl?: string | null
@@ -53,6 +57,8 @@ export function buildActivity(input: PresenceInput): PresenceActivity {
     activeWorkspaceCount: input.activeWorkspaceCount,
     ...(input.incognito !== undefined ? { incognito: input.incognito } : {}),
     ...(input.status !== undefined ? { status: input.status } : {}),
+    ...(input.effort !== undefined ? { effort: input.effort } : {}),
+    ...(input.tokens !== undefined ? { tokens: input.tokens } : {}),
     ...(input.model !== undefined ? { model: input.model } : {})
   })
   if (agent === null) return { details: text.details, state: text.state, startTimestamp: input.startedAt }

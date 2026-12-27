@@ -1,4 +1,4 @@
-import type { AgentStatus } from './presence-format.ts'
+import { formatTokens, type AgentStatus } from './presence-format.ts'
 import { buildActivity, type PresenceActivity, type PresenceInput } from './presence.ts'
 
 export type PresenceState = {
@@ -13,6 +13,10 @@ export type PresenceState = {
   activeWorkspaceCount: number
   /** What the featured agent is doing; working when absent. */
   status?: AgentStatus
+  /** The featured agent's reasoning effort, when its session log records it. */
+  effort?: string | null
+  /** Tokens the featured agent's session has used, when its session log records them. */
+  tokens?: number | null
   /** Shown as the branch icon's tooltip. */
   branchName: string | null
   repoUrl?: string | null
@@ -42,6 +46,9 @@ export type PresenceController = {
   reset: (preserveSession?: boolean) => void
 }
 
+/** A new token count alone is sent at most this often: Discord allows about 5 updates per 20 seconds. */
+const TOKEN_REFRESH_MS = 10_000
+
 /**
  * Dedups polling into Discord updates while keeping the elapsed session clock.
  *
@@ -51,6 +58,8 @@ export type PresenceController = {
 export function createPresenceController(deps: PresenceControllerDeps): PresenceController {
   const now = deps.now ?? (() => new Date())
   let lastKey: string | null = null
+  let lastTokens = ''
+  let lastPushAt = 0
   let sessionStartedAt: Date | null = null
   let lastEpoch = deps.connectionEpoch?.() ?? 0
 
@@ -86,13 +95,15 @@ export function createPresenceController(deps: PresenceControllerDeps): Presence
         project: state.projectName,
         agent: state.agentType,
         model: state.model ?? null,
+        effort: state.effort ?? null,
         count: state.runningAgentCount,
         workspaces: state.activeWorkspaceCount,
         status: state.status ?? null,
         branch: state.branchName,
         repo: state.repoUrl ?? null
       })
-      if (key === lastKey) {
+      const tokens = formatTokens(state.tokens)
+      if (key === lastKey && (tokens === lastTokens || now().getTime() - lastPushAt < TOKEN_REFRESH_MS)) {
         return
       }
 
@@ -104,6 +115,8 @@ export function createPresenceController(deps: PresenceControllerDeps): Presence
         runningAgentCount: state.runningAgentCount,
         activeWorkspaceCount: state.activeWorkspaceCount,
         status: state.status,
+        effort: state.effort ?? null,
+        tokens: state.tokens ?? null,
         branchName: state.branchName,
         repoUrl: state.repoUrl ?? null,
         startedAt,
@@ -111,6 +124,8 @@ export function createPresenceController(deps: PresenceControllerDeps): Presence
       })
       if (await deps.apply(activity).catch(() => false)) {
         lastKey = key
+        lastTokens = tokens
+        lastPushAt = now().getTime()
         sessionStartedAt = startedAt
       }
     },

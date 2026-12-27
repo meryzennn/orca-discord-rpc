@@ -15,6 +15,8 @@ export function buildPluginActivity(input: PresenceInput): PresenceActivity {
     activeWorkspaceCount: input.activeWorkspaceCount,
     ...(input.incognito !== undefined ? { incognito: input.incognito } : {}),
     ...(input.status !== undefined ? { status: input.status } : {}),
+    ...(input.effort !== undefined ? { effort: input.effort } : {}),
+    ...(input.tokens !== undefined ? { tokens: input.tokens } : {}),
     ...(input.model !== undefined ? { model: input.model } : {})
   })
   if (agent === null) return { details: text.details, state: text.state, startTimestamp: input.startedAt }

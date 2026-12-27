@@ -4,7 +4,7 @@
   "execution": "trusted-worker",
   "id": "discord-presence",
   "name": "Discord Rich Presence",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Keep Orca visible on Discord, with workspace and agent details when an agent is open.",
   "license": "MIT",
   "repository": "https://github.com/meryzennn/orca-discord-rpc",
@@ -14,7 +14,7 @@
   "icon": "assets/orca-logo.png",
   "cover": { "path": "docs/images/status-board.png", "alt": "Pixel-art orca scenes for six statuses: Working, Thinking, Your turn, Idle, Ultracode and Persistent." },
   "screenshots": [
-    { "path": "docs/images/status-card.png", "alt": "Illustration: a Discord card with the working orca scene, Claude, 3 agents, Working, a folder, a timer and a View Repository button.", "caption": "Illustration of the Discord card." }
+    { "path": "docs/images/status-card.png", "alt": "Illustration: a Discord card with the working orca scene, Claude, 3 agents, Working, a folder and token count, a timer and a View Repository button.", "caption": "Illustration of the Discord card." }
   ],
   "contributes": {
     "commands": [

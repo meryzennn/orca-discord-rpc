@@ -1,8 +1,8 @@
 import { closeSync, existsSync, fstatSync, openSync, readFileSync, readSync } from 'node:fs'
 import { join } from 'node:path'
-import type { ModelResolver } from './types.ts'
+import type { AgentModelSources, DetailResolver, ModelResolver } from './types.ts'
 import {
-  MODEL_OVERLAP_BYTES, TAIL_BYTES, normalizePath, nonEmpty, readLastModel, samePath
+  addTokens, MODEL_OVERLAP_BYTES, TAIL_BYTES, normalizePath, nonEmpty, readLastModel, samePath, sumUsage
 } from './session-files.ts'
 
 /** The notice Antigravity injects into a user turn when the model changes. */
@@ -85,18 +85,35 @@ function newestAntigravityConversation(agyHome: string, worktreePath: string): s
   return null
 }
 
+function antigravityTranscript(agyHome: string, worktreePath: string): string | null {
+  const conversationId = newestAntigravityConversation(agyHome, worktreePath)
+  if (!conversationId) return null
+  const transcript = join(agyHome, 'brain', conversationId, '.system_generated', 'logs', 'transcript.jsonl')
+  return existsSync(transcript) ? transcript : null
+}
+
 export function newestAntigravityModel(agyHome: string, worktreePath: string): string | null {
   if (!existsSync(agyHome)) return null
-  const conversationId = newestAntigravityConversation(agyHome, worktreePath)
-  if (conversationId) {
-    const transcript = join(agyHome, 'brain', conversationId, '.system_generated', 'logs', 'transcript.jsonl')
-    if (existsSync(transcript)) {
-      const fromTranscript = readLastModel(transcript, lastAntigravityModelIn)
-      if (fromTranscript) return fromTranscript
-    }
-  }
+  const transcript = antigravityTranscript(agyHome, worktreePath)
+  const fromTranscript = transcript && readLastModel(transcript, lastAntigravityModelIn)
+  if (fromTranscript) return fromTranscript
   return defaultAntigravityModel(agyHome)
 }
 
+const homeOf = (sources: AgentModelSources): string =>
+  nonEmpty(sources.env('ANTIGRAVITY_HOME')) ?? join(sources.home, '.gemini', 'antigravity-cli')
+
 export const resolveAntigravityModel: ModelResolver = (worktreePath, sources) =>
-  newestAntigravityModel(nonEmpty(sources.env('ANTIGRAVITY_HOME')) ?? join(sources.home, '.gemini', 'antigravity-cli'), worktreePath)
+  newestAntigravityModel(homeOf(sources), worktreePath)
+
+/** The effort is part of the model name here, as in "Gemini 3.8 Flash (High)". */
+export const antigravityDetails: DetailResolver = (worktreePath, sources) => {
+  const log = antigravityTranscript(homeOf(sources), worktreePath)
+  if (log === null) return {}
+  return {
+    // Unlike Codex, the logged input excludes cache reads.
+    tokens: sumUsage(log, entry => entry.source === 'MODEL'
+      ? { id: entry.step_index, tokens: addTokens(entry, 'input_tokens', 'output_tokens') }
+      : null)
+  }
+}
