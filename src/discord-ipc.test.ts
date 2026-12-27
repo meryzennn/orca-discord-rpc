@@ -80,7 +80,7 @@ it('handshakes and preserves activity assets, model, buttons, millisecond timer 
     assert.equal(await presence.clear(), true)
     assert.equal(received.at(-1)?.args?.activity, null)
     assert.equal(presence.isConnected(), false)
-    assert.equal(await presence.apply({ ...activity, state: '📁 Private Project', buttons: undefined }), true)
+    assert.equal(await presence.apply({ ...activity, state: 'Working on Orca', buttons: undefined }), true)
     assert.equal(received.filter(message => message.client_id).length, 1)
   } finally { await presence.destroy(); await server.close() }
 })

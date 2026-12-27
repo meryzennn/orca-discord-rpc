@@ -1501,7 +1501,7 @@ var presence_format_default = {
   promptOne: "prompt",
   promptMany: "prompts",
   tokens: "tokens",
-  privateProject: "Private Project",
+  privateProject: "Working on Orca",
   repositoryButton: "View Repository",
   branchFallback: "Branch"
 };
@@ -1560,9 +1560,9 @@ function composeText(input) {
   const agentSuffix = `${FORMAT.separator}${agentCount}${FORMAT.separator}${status}`;
   const agent = field(clip(normalizeText(input.agentName), FIELD_LIMIT));
   const workspaceCount = `${workspaces} ${workspaces === 1 ? FORMAT.workspaceOne : FORMAT.workspaceMany}`;
-  const folder = field(normalizeText(input.incognito ? FORMAT.privateProject : input.projectName));
+  const folder = field(normalizeText(input.projectName));
   const workspaceSuffix = `${FORMAT.separator}${workspaceCount}`;
-  const folderLine = folder ? clip(`${FORMAT.folderPrefix}${folder}`, Math.min(FOLDER_LIMIT, FIELD_LIMIT - workspaceSuffix.length)) : "";
+  const folderLine = input.incognito ? FORMAT.privateProject : folder ? clip(`${FORMAT.folderPrefix}${folder}`, Math.min(FOLDER_LIMIT, FIELD_LIMIT - workspaceSuffix.length)) : "";
   const model = field(normalizeText(input.model));
   const effort = input.effort ? `${FORMAT.separator}${input.effort}` : "";
   return {
