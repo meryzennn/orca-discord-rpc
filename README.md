@@ -1,6 +1,24 @@
+<p align="center"><img src="assets/orca-logo.gif" width="160" alt="Pixel-art orca swimming in front of the moon"></p>
+
 # Orca Discord Presence
 
-![Illustration of a whale tail above an Oh My Pi, Idle presence chip](docs/images/whale-tail.jpg)
+<p align="center">
+  <img src="assets/status/working.gif" width="120" alt="Working: pixel-art orca animation">
+  <img src="assets/status/thinking.gif" width="120" alt="Thinking: pixel-art orca animation">
+  <img src="assets/status/waiting.gif" width="120" alt="Your turn: pixel-art orca animation">
+  <img src="assets/status/idle.gif" width="120" alt="Idle: pixel-art orca animation">
+  <img src="assets/status/ultracode.gif" width="120" alt="Ultracode: pixel-art orca animation">
+  <img src="assets/status/persistent.gif" width="120" alt="Persistent: pixel-art orca animation">
+</p>
+<p align="center">
+  <img src="assets/icons/working.gif" width="40" alt="Working badge">
+  <img src="assets/icons/thinking.gif" width="40" alt="Thinking badge">
+  <img src="assets/icons/waiting.gif" width="40" alt="Your turn badge">
+  <img src="assets/icons/idle.gif" width="40" alt="Idle badge">
+  <img src="assets/icons/ultracode.gif" width="40" alt="Ultracode badge">
+  <img src="assets/icons/persistent.gif" width="40" alt="Persistent badge">
+</p>
+<p align="center"><b>Working</b> · <b>Thinking</b> · <b>Your turn</b> · <b>Idle</b> · <b>Ultracode</b> · <b>Persistent</b></p>
 
 Keeps [Orca](https://github.com/stablyai/orca) visible on your Discord profile, with workspace and agent details when an agent is open. Without a workspace or agent, Playing Orca and its elapsed timer stay visible.
 
@@ -8,13 +26,9 @@ The plugin is TypeScript bundled to JavaScript. It runs in Orca's built-in Node.
 
 ## Preview
 
-These are illustrations of the plugin, not captures from a live session. Real cards vary with your Discord version and theme. They show the earlier layout and do not include the new counts.
+This is an illustration, not a capture from a live session. Real cards vary with your Discord version and theme.
 
-![Illustration of the six features: live presence, model on hover, Incognito, repository button, runs inside Orca, and a small bundle](docs/images/features.jpg)
-
-![Illustration of the Discord card for an Oh My Pi agent in the orca-discord-rpc folder, with a View Repository button](docs/images/orca-card.jpg)
-
-![Illustration of the Orca Discord Presence plugin sending a card to Discord, with the RPC and Incognito controls in Orca's status bar](docs/images/plugin-overview.jpg)
+![Illustration of the Discord card: the working orca scene with a green code badge, Claude, 3 agents, Working, the folder, a timer, and a View Repository button](docs/images/status-card.png)
 
 ## Install
 
@@ -25,11 +39,11 @@ You need the Discord desktop app running and logged in. Discord in a browser can
 | Rich Presence, pause and Incognito | 1.4.250 or newer |
 | Update from the plugin page | 1.4.253 or newer |
 
-These are versions of the **Orca application**. The **Discord Presence plugin** has its own version, currently **v0.4.3**.
+These are versions of the **Orca application**. The **Discord Presence plugin** has its own version, currently **v0.5.0**.
 
 1. Open Settings > Plugins in Orca and turn on plugins if needed.
 2. Click Add Plugin and choose a Git source.
-3. Enter `https://github.com/meryzennn/orca-discord-rpc.git#v0.4.3`. The [tags page](https://github.com/meryzennn/orca-discord-rpc/tags) lists newer versions.
+3. Enter `https://github.com/meryzennn/orca-discord-rpc.git#v0.5.0`. The [tags page](https://github.com/meryzennn/orca-discord-rpc/tags) lists newer versions.
 4. Check that Orca resolves the tag you entered.
 5. Read Orca's worker access prompt, approve it, and enable the plugin.
 
@@ -41,7 +55,7 @@ Run one presence provider at a time. Before you install, stop any older one: the
 
 ## Use
 
-With RPC enabled, Orca stays visible on Discord while the app is open. Without an active workspace or an open agent, the card shows Playing Orca and the continuing elapsed timer, with no project, model, custom artwork or button. Discord may still show its normal application icon. Open an agent to show its details. Presence shows the global count of open agents, their workspaces, and the Working or Idle status of the selected agent. Presence follows workspace, agent and model changes, polling every 15 seconds by default.
+With RPC enabled, Orca stays visible on Discord while the app is open. Without an active workspace or an open agent, the card shows Playing Orca and the continuing elapsed timer, with no project, model, custom artwork or button. Discord may still show its normal application icon. Open an agent to show its details. Presence shows the global count of open agents, their workspaces, and the [status](#status-animations) of the selected agent. Presence follows workspace, agent and model changes, polling every 15 seconds by default.
 
 The same start timestamp is sent in every view, so leaving a workspace or closing the last agent does not reset playtime. Pausing RPC or closing Orca ends that session. Updating or restarting the plugin starts a new session.
 
@@ -67,19 +81,19 @@ flowchart LR
   subgraph ORCA["Orca (your machine)"]
     EV["Events<br/>workspace.changed<br/>agent.status.changed"]
     CLI["orca worktree ps --json"]
-    LOGS["Agent session logs<br/>Claude, Codex, OMP, Antigravity"]
+    LOGS["Agent session logs<br/>model and mode"]
     GIT["git remote of the workspace"]
   end
 
   subgraph PLUGIN["Plugin worker"]
     SESSION["Session<br/>poll every 15 s + event refresh"]
     STATE["Pick the active workspace<br/>or keep an empty state"]
-    COUNTS["Count working agents<br/>and workspaces with workers"]
+    COUNTS["Count open agents<br/>and their workspaces"]
     MODEL["Model resolver<br/>reads logs only for an open agent"]
     PRIV{"Incognito on?"}
     HIDE["Folder becomes Private Project<br/>branch and repository button hidden"]
     DEDUP{"State changed<br/>or Discord reconnected?"}
-    BUILD["Build rich details or bare Playing Orca<br/>text from presence-format.json<br/>names and icons from agents.json"]
+    BUILD["Build rich details or bare Playing Orca<br/>text and status art from presence-format.json<br/>names from agents.json"]
   end
 
   DISCORD["Discord desktop app<br/>local IPC socket"]
@@ -130,7 +144,7 @@ The same command is available from the command palette.
 
 When the installed version is current, running the command logs `RPC is up to date` and leaves presence and its timer running. You can use this to test the update command without installing another version. An actual installation restarts the worker and starts a new elapsed session.
 
-For older versions without the update command, add `https://github.com/meryzennn/orca-discord-rpc.git#v0.4.3` through **Settings > Plugins > Add Plugin** once. You do not need to uninstall the same Git plugin first. Review the update command when Orca asks.
+For older versions without the update command, add `https://github.com/meryzennn/orca-discord-rpc.git#v0.5.0` through **Settings > Plugins > Add Plugin** once. You do not need to uninstall the same Git plugin first. Review the update command when Orca asks.
 
 The command updates the published Git installation, `meryzennn.discord-presence`. A version-tag installation follows the newest version tag; a branch installation follows its newest commit; a commit pin stays pinned. Development folders keep their own source, so remove or disable a development copy before using the Git installation.
 
@@ -160,24 +174,43 @@ Codex · 3 agents · Working
 📁 your-project · 2 workspaces
 ```
 
-The name, folder, icon model and repository follow your selected workspace. The counts cover all workspaces Orca reports, including the selected one. An agent counts while its pane is open; idle and working agents both count towards the total. A workspace counts once when it has at least one agent open. The status at the end of line 1 reflects whether the selected workspace's agent is Working or Idle.
+The name, folder, icon model and repository follow your selected workspace. The counts cover all workspaces Orca reports, including the selected one. An agent counts while its pane is open; idle and working agents both count towards the total. A workspace counts once when it has at least one agent open. The status at the end of line 1 is that of the selected workspace's agent.
 
 The display uses 1 agent and 1 workspace for singular counts. The old +N suffix is gone. Within the selected workspace, the existing activity-based selection chooses the featured agent. The model comes from that agent type's saved session metadata for the same workspace. Incognito keeps the totals while replacing the folder with Private Project and hiding the repository button.
 
 | Field | Normal mode | Incognito |
 | --- | --- | --- |
-| Line 1 | Featured agent name, agent count, and `Working` / `Idle` status | Same |
+| Line 1 | Featured agent name, agent count, and [status](#status-animations) | Same |
 | Line 2 | `📁`, the active workspace name, and workspace count | `📁 Private Project` and workspace count |
-| Small icon | Featured agent | Same |
-| Icon tooltip | Current model, when detected; otherwise the agent name | Same |
+| Large icon | Animated orca scene for the status | Same |
+| Small icon | Animated badge for the status | Same |
+| Small icon tooltip | Current model, when detected; otherwise the agent name | Same |
 | Repository button | Workspace's Git `origin`, when valid | Hidden |
 | Timer | Current session duration | Same |
 
-An agent registry supplies names, icons, and model lookup. It has built-in entries for Codex, Claude Code, Oh My Pi, Antigravity, and other common agents, plus any `agents` entries you add. An agent without an entry still works (see [Adding a new agent](#adding-a-new-agent)).
+### Status animations
+
+| Status | When |
+| --- | --- |
+| Working | The agent has used a tool in the current turn. |
+| Thinking | The agent is working and has not used a tool yet in this turn. |
+| Your turn | The agent asks for permission or input, or it finished less than 2 minutes ago. |
+| Idle | The agent finished 2 minutes ago or more. |
+| Ultracode | Claude Code is working with [Ultracode](https://code.claude.com/docs/en/workflows) on. |
+| Ultra | Codex is working at `ultra` effort. It uses the Ultracode animation. |
+| Persistent | Codex is working in persistent mode (`/persistent`). |
+
+The first four come from the state and tool that Orca reports in the same form for every agent. An agent that reports no tools to Orca stays on Thinking while it works. Orca does not report the last three, so the plugin reads them from the agent's own session log, like the model. Your turn changes to Idle on the next poll after 2 minutes.
+
+The GIFs are in [assets](assets), with editable Aseprite files in [assets/source](assets/source). Discord loads them from this repository on GitHub.
+
+### Agents and models
+
+An agent registry supplies names and model lookup. It has an entry for every agent in Orca 1.4.323's catalog, plus any `agents` entries you add. An agent without an entry still works (see [Adding a new agent](#adding-a-new-agent)).
 
 Model lookup supports Codex, Claude Code, Oh My Pi, and Antigravity. The plugin reads their saved session metadata for the workspace. OMP and Antigravity record model changes apart from replies, so the plugin picks up a change on the next poll. Auxiliary usage, such as a judge model, does not replace the conversation model. When the plugin cannot read a model, the tooltip shows the agent name.
 
-Agent icons use public image URLs by default. Uploaded Discord artwork is optional (see [Settings](#settings)).
+To show your own image for an agent in place of the status animation, set its `imageUrl` (see [Adding a new agent](#adding-a-new-agent)).
 
 ## Settings
 
@@ -202,7 +235,7 @@ For example:
 
 - `clientId`: your own Discord application's id, as a string. Without it the plugin uses the built-in application.
 - `pollMs`: at least 5000. A smaller or invalid value falls back to 15000.
-- `useUploadedArt`: set to `true` only after you upload the `orca`, `git-branch`, and agent assets to your Discord application. The keys are the `asset` values in [config/agents.json](config/agents.json).
+- `useUploadedArt`: set to `true` only after you upload the `orca`, `git-branch`, and agent assets to your Discord application. Uploaded assets are static, so this turns the status animations off for agents that have one. The keys are the `asset` values in [config/agents.json](config/agents.json).
 - `agents`: names an agent, gives it artwork, or chooses its model lookup. See [Adding a new agent](#adding-a-new-agent).
 
 Reload the plugin after you edit the file. Incognito changes from the status bar need no reload.
@@ -211,7 +244,7 @@ Orca scrubs shell environment overrides from workers, so configure the plugin in
 
 ## Adding a new agent
 
-Orca reports every agent by id. A new id needs no code change and no rebuild. The plugin shows a name made from the id (`new-agent` becomes `New Agent`), the Orca icon, and the agent name as the icon tooltip. It logs the unknown id once, in the plugin's logs in Settings (the headless daemon writes `daemon.log`).
+Orca reports every agent by id. A new id needs no code change and no rebuild. The plugin shows a name made from the id (`new-agent` becomes `New Agent`), the status animations, and the agent name as the icon tooltip. It logs the unknown id once, in the plugin's logs in Settings (the headless daemon writes `daemon.log`).
 
 To set a name, icon, or model lookup, add an entry under `agents` in `config.json`. Every field is optional and merges over the built-in entry with the same id:
 
@@ -231,7 +264,7 @@ To set a name, icon, or model lookup, add an entry under `agents` in `config.jso
 | Field | Meaning |
 | --- | --- |
 | `name` | Leading name shown on line 1, and in the tooltip when no model is known. |
-| `imageUrl` | A public `https` image that Discord can fetch. Used when `useUploadedArt` is off. `http` and loopback addresses do not render. |
+| `imageUrl` | A public `https` image that Discord can fetch. It replaces the status badge in the plugin, or the scene in the headless daemon. `http` and loopback addresses do not render. |
 | `asset` | An asset key uploaded to your Discord application. Used only when `useUploadedArt` is `true`. |
 | `modelResolver` | How to find the model: `claude`, `codex`, `omp`, or `antigravity`. Each reads that agent's saved session files. |
 
@@ -243,14 +276,14 @@ Model lookup has limits. Orca does not report models, so the plugin reads saved 
 
 | Problem | Check |
 | --- | --- |
-| No readable `orca-plugin.json` | For Git installs, use a URL ending in `.git#v0.4.3` or `.git#main`. For local installs, select the folder that holds `orca-plugin.json`, not its `plugin` subfolder. |
+| No readable `orca-plugin.json` | For Git installs, use a URL ending in `.git#v0.5.0` or `.git#main`. For local installs, select the folder that holds `orca-plugin.json`, not its `plugin` subfolder. |
 | `RPC waiting` | Open Discord desktop and wait for the next poll. If it persists, open the plugin's logs in Settings and check the RPC operation and error code. |
 | `RPC paused` | Click RPC to resume. Switching Incognito does not resume paused presence. |
 | `Updating requires Orca 1.4.253 or newer` | Upgrade the Orca application, then restart it. Updating only the Discord Presence plugin does not add the missing updater command to Orca. |
 | Cannot find the update control | Open the plugin's detail page in Settings > Plugins and click Run beside Discord RPC: Update installed plugin. It is not a status bar control. |
 | No activity | Check that Orca and Discord desktop are open, the plugin is enabled, RPC is not paused, and Discord activity visibility is enabled. A workspace or agent is not required. |
 | Agent name instead of a model | Check that the agent has a saved session for this workspace. Agents without a model resolver always show their name. |
-| New agent shows a generated name and the Orca icon | The plugin has no entry for the id Orca reported. Add it under `agents` in `config.json` (see [Adding a new agent](#adding-a-new-agent)). |
+| New agent shows a generated name | The plugin has no entry for the id Orca reported. Add it under `agents` in `config.json` (see [Adding a new agent](#adding-a-new-agent)). |
 | Missing icon | Discord may not render the public image. Use uploaded artwork with the matching asset keys. |
 | Missing repository button | The workspace needs a valid web-compatible Git `origin`. Incognito hides the button. |
 | Presence changes unexpectedly | Stop any running headless daemon or duplicate development plugin. |
@@ -268,7 +301,7 @@ The current plugin uses Node built-ins for Discord IPC and has no npm runtime de
 | Private bytes | 42.1 MiB | 28.9 MiB |
 | Private working set | 31.5 MiB | 19.5 MiB |
 
-These numbers predate the agent registry and text format. The bundle is now about 63 KB, still with no npm runtime dependencies. The memory figures have not been re-measured.
+These numbers predate the agent registry and text format. The bundle is now about 70 KB, still with no npm runtime dependencies. The memory figures have not been re-measured.
 
 The empty host worker in the same run used 125.2 MiB total working set, 31.0 MiB private bytes, and 21.3 MiB private working set. Startup and garbage collection vary between processes, so treat these as observations, not a memory floor or a promise about every machine.
 
@@ -289,7 +322,7 @@ npm ci
 npm start
 ```
 
-Run `npm run status` to check it and `npm stop` to stop it. Its text matches the plugin's: both build the lines from the same format definition and agent registry. Only the icon layout differs: a large agent/model icon plus a small branch icon. It reads the same configuration file and honours supported environment overrides.
+Run `npm run status` to check it and `npm stop` to stop it. Its text matches the plugin's: both build the lines from the same format definition and agent registry. It shows the same status animations. Only the tooltips differ: the model is on the large icon and the branch on the small one. It reads the same configuration file and honours supported environment overrides.
 
 To update a headless checkout from v0.3.0 onward:
 

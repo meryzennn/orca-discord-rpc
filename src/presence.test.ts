@@ -3,9 +3,7 @@ import assert from 'node:assert/strict'
 import { buildActivity } from './presence.ts'
 
 const startedAt = new Date('2026-10-05T00:00:00.000Z')
-const OMP_LOGO = 'https://raw.githubusercontent.com/can1357/oh-my-pi/75e7801e247d4e3263439d4cc08ccad60dc64bdd/packages/collab-web/public/favicon-512x512.png'
-const CLAUDE_FAVICON = 'https://raw.githubusercontent.com/lobehub/lobe-icons/master/packages/static-png/dark/claude-color.png'
-const BRANCH_FAVICON = 'https://www.google.com/s2/favicons?domain=git-scm.com&sz=128'
+const ART = 'https://raw.githubusercontent.com/meryzennn/orca-discord-rpc/v0.5.0/assets'
 
 describe('buildActivity (daemon layout)', () => {
   it('keeps the application presence and session timer when no agent is open', () => {
@@ -62,23 +60,24 @@ describe('buildActivity (daemon layout)', () => {
     assert.equal(activity.smallImageUrl, undefined)
   })
 
-  it('uses public urls when nothing is uploaded', () => {
-    const activity = buildActivity({ projectName: 'orca', agentType: 'claude', runningAgentCount: 1, activeWorkspaceCount: 1, startedAt })
-    assert.equal(activity.largeImageUrl, CLAUDE_FAVICON)
-    assert.equal(activity.smallImageUrl, BRANCH_FAVICON)
+  it('shows the scene and badge of the status when nothing is uploaded', () => {
+    const activity = buildActivity({ projectName: 'orca', agentType: 'claude', runningAgentCount: 1, activeWorkspaceCount: 1, startedAt, status: 'thinking' })
+    assert.equal(activity.details, 'Claude · 1 agent · Thinking')
+    assert.equal(activity.largeImageUrl, `${ART}/status/thinking.gif`)
+    assert.equal(activity.smallImageUrl, `${ART}/icons/thinking.gif`)
     assert.equal(activity.largeImageKey, undefined)
   })
 
-  it('uses a public image for an agent with no uploaded asset even in uploaded mode', () => {
+  it('uses the status scene for an agent with no uploaded asset even in uploaded mode', () => {
     const activity = buildActivity({ projectName: 'orca', agentType: 'cursor', runningAgentCount: 1, activeWorkspaceCount: 1, startedAt, useUploadedArt: true })
-    assert.equal(activity.largeImageKey, 'https://www.google.com/s2/favicons?domain=cursor.com&sz=256')
+    assert.equal(activity.largeImageUrl, `${ART}/status/working.gif`)
   })
 
-  it('falls back to the Orca asset and a generated name for an unknown agent', () => {
+  it('uses the status scene and a generated name for an unknown agent', () => {
     for (const useUploadedArt of [false, true]) {
       const activity = buildActivity({ projectName: 'orca', agentType: 'some-in-house-agent', runningAgentCount: 1, activeWorkspaceCount: 1, startedAt, useUploadedArt })
       assert.equal(activity.details, 'Some In House Agent · 1 agent · Working')
-      assert.equal(activity.largeImageKey, 'orca')
+      assert.equal(activity.largeImageUrl, `${ART}/status/working.gif`)
       assert.equal(activity.largeImageText, 'Some In House Agent')
     }
   })
@@ -119,7 +118,7 @@ describe('buildActivity (daemon layout)', () => {
       assert.equal(activity.details, 'Oh My Pi · 2 agents · Working')
       assert.equal(activity.state, '📁 orca-discord-rpc · 1 workspace')
       assert.equal(activity.largeImageKey, useUploadedArt ? 'omp' : undefined)
-      assert.equal(activity.largeImageUrl, useUploadedArt ? undefined : OMP_LOGO)
+      assert.equal(activity.largeImageUrl, useUploadedArt ? undefined : `${ART}/status/working.gif`)
       assert.equal(activity.smallImageText, 'main')
     })
   }

@@ -3,7 +3,7 @@ import { createPresenceController, type PresenceState } from './presence-control
 import { createOrcaGatedStateReader, type OrcaGatedReader } from './orca-gated-reader.ts'
 import { isOrcaRunning } from './orca-process.ts'
 import { readPresenceState } from './orca-reader.ts'
-import { findAgentModel } from './agent-model.ts'
+import { findAgentMode, findAgentModel } from './agent-model.ts'
 import { builtinRegistry, type AgentRegistry } from './agent-registry.ts'
 import { buildActivity, type PresenceActivity, type PresenceInput } from './presence.ts'
 
@@ -59,7 +59,8 @@ export function createPresenceRuntime(options: PresenceRuntimeOptions): Presence
   const deps: PresenceRuntimeDeps = options.deps ?? {
     isOrcaRunning,
     readState: () => readPresenceState(undefined, undefined,
-      (agentType, path) => findAgentModel(agentType, path, undefined, registry)),
+      (agentType, path) => findAgentModel(agentType, path, undefined, registry),
+      (agentType, path) => findAgentMode(agentType, path, undefined, registry)),
     apply: (activity) => discord!.apply(activity),
     clear: () => discord!.clear(),
     connectionGeneration: () => discord!.connectionGeneration(),

@@ -4,18 +4,17 @@
   "execution": "trusted-worker",
   "id": "discord-presence",
   "name": "Discord Rich Presence",
-  "version": "0.4.3",
+  "version": "0.5.0",
   "description": "Keep Orca visible on Discord, with workspace and agent details when an agent is open.",
   "license": "MIT",
   "repository": "https://github.com/meryzennn/orca-discord-rpc",
   "engines": { "orca": ">=1.4.250" },
   "pluginApi": 1,
   "main": "plugin/runtime.mjs",
-  "cover": { "path": "docs/images/whale-tail.jpg", "alt": "Illustration: a whale tail rising from dark water above a presence chip that reads Oh My Pi, Idle." },
+  "icon": "assets/orca-logo.png",
+  "cover": { "path": "docs/images/status-board.png", "alt": "Pixel-art orca scenes for six statuses: Working, Thinking, Your turn, Idle, Ultracode and Persistent." },
   "screenshots": [
-    { "path": "docs/images/features.jpg", "alt": "Illustration: six feature tiles next to a Discord Playing card for the orca-discord-rpc workspace.", "caption": "Illustration of the main features." },
-    { "path": "docs/images/orca-card.jpg", "alt": "Illustration: a Discord Playing card showing Orca, Oh My Pi, Idle, the folder orca-discord-rpc, and a View Repository button.", "caption": "Illustration of the Discord card." },
-    { "path": "docs/images/plugin-overview.jpg", "alt": "Illustration: the Orca Discord Presence plugin sending a card to Discord, with the RPC and Incognito controls in Orca's status bar.", "caption": "Illustration of the plugin and its status bar controls." }
+    { "path": "docs/images/status-card.png", "alt": "Illustration: a Discord card with the working orca scene, Claude, 3 agents, Working, a folder, a timer and a View Repository button.", "caption": "Illustration of the Discord card." }
   ],
   "contributes": {
     "commands": [

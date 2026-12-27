@@ -300,7 +300,7 @@ describe('createPresenceController', () => {
       selected = 1
       await controller.poll()
       assert.deepEqual(sent.map(activity => activity.details), [
-        'Codex · 3 agents · Working', 'Oh My Pi · 3 agents · Working'
+        'Codex · 3 agents · Thinking', 'Oh My Pi · 3 agents · Thinking'
       ])
       assert.deepEqual(sent.map(activity => activity.state), [
         '📁 first · 2 workspaces', '📁 second · 2 workspaces'

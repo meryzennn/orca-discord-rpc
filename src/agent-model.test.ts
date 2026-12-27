@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { appendFileSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { findAgentModel, prettyModelName } from './agent-model.ts'
+import { findAgentMode, findAgentModel, prettyModelName } from './agent-model.ts'
 import { createAgentRegistry } from './agent-registry.ts'
 import { claudeProjectSlug } from './model-resolvers/claude.ts'
 import { lastModelIn } from './model-resolvers/session-files.ts'
@@ -106,6 +106,44 @@ describe('findAgentModel', () => {
     writeFileSync(join(day, 'rollout-boundary.jsonl'),
       '{"type":"session_meta","payload":{"cwd":"/home/me/app"}}\n' + record + '\n'.repeat(padding))
     assert.equal(findAgentModel('codex', '/home/me/app', { env: noEnv, home }), 'GPT-6 Astra')
+  })
+
+  it('follows Ultracode through a growing Claude log and ignores quoted markers', () => {
+    freshHome()
+    const dir = join(home, '.claude', 'projects', '-home-me-app')
+    mkdirSync(dir, { recursive: true })
+    const log = join(dir, 's.jsonl')
+    const sources = { env: noEnv, home }
+    const mode = (): string | null => findAgentMode('claude', '/home/me/app', sources)
+    const marker = (kind: string): string => `{"type":"attachment","attachment":{"type":"ultra_effort_${kind}"}}\n`
+    writeFileSync(log, '{"type":"assistant","message":{"model":"claude-opus-5-5"}}\n')
+    assert.equal(mode(), null)
+    appendFileSync(log, JSON.stringify({ content: marker('enter') }) + '\n')
+    assert.equal(mode(), null)
+    appendFileSync(log, marker('enter'))
+    assert.equal(mode(), 'ultracode')
+    appendFileSync(log, 'x'.repeat(200_000) + '\n')
+    assert.equal(mode(), 'ultracode')
+    appendFileSync(log, marker('exit') + 'x'.repeat(200_000) + '\n')
+    assert.equal(mode(), null)
+    // A replaced, shorter log is read from the start again.
+    writeFileSync(log, marker('enter'))
+    assert.equal(mode(), 'ultracode')
+  })
+
+  it('reads the Codex mode from the effort of the last turn', () => {
+    freshHome()
+    const day = join(home, '.codex', 'sessions', '2026', '12', '27')
+    mkdirSync(day, { recursive: true })
+    const log = join(day, 'rollout-a.jsonl')
+    writeFileSync(log, '{"type":"session_meta","payload":{"cwd":"/home/me/app"}}\n')
+    const sources = { env: noEnv, home }
+    assert.equal(findAgentMode('codex', '/home/me/app', sources), null)
+    for (const [effort, expected] of [['ultra', 'ultra'], ['persistent', 'persistent'], ['high', null]] as const) {
+      appendFileSync(log, `{"type":"turn_context","payload":{"model":"gpt-6.2-sol","effort":"${effort}"}}\n`)
+      assert.equal(findAgentMode('codex', '/home/me/app', sources), expected)
+    }
+    assert.equal(findAgentMode('omp', '/home/me/app', sources), null)
   })
 
   it('honours the config folder override', () => {

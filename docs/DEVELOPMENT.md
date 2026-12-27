@@ -17,9 +17,15 @@ The tests include an isolated bundle import that refuses unbundled dependencies.
 
 ## Text format and agent registry
 
-Everything Discord shows is composed in `src/presence-format.ts` from the words in `config/presence-format.json`. Agent names, artwork, and model resolver ids are in `config/agents.json`, resolved by `src/agent-registry.ts` after the user's `agents` map in `config.json`. Both JSON files are bundled into `plugin/runtime.mjs` at build time; nothing is read from disk at runtime for the built-in entries. The plugin and the headless daemon share all of this, so a text or registry change applies to both. `src/format-literals.test.ts` fails if such words appear as literals elsewhere in source.
+Everything Discord shows is composed in `src/presence-format.ts` from the words in `config/presence-format.json`. Status labels and their GIF names are in the same file; `artBaseUrl` there names a release tag, because Discord caches images by link. When a GIF changes, point it at the new tag in the same release. Agent names, uploaded asset keys, and model resolver ids are in `config/agents.json`, resolved by `src/agent-registry.ts` after the user's `agents` map in `config.json`. Both JSON files are bundled into `plugin/runtime.mjs` at build time; nothing is read from disk at runtime for the built-in entries. The plugin and the headless daemon share all of this, so a text or registry change applies to both. `src/format-literals.test.ts` fails if such words appear as literals elsewhere in source.
 
 Model lookup is one small module per agent in `src/model-resolvers/`, selected by the registry's `modelResolver` id. To support a new session layout, add a resolver module, register it in `src/model-resolvers/index.ts`, and reference it from `config/agents.json`.
+
+`src/agent-status.ts` turns the state Orca reports into one status for the plugin and the daemon. Modes that Orca does not report have a mode resolver next to the model resolver: Claude Code logs an `ultra_effort_enter` or `ultra_effort_exit` attachment when Ultracode changes, and Codex records `ultra` or `persistent` as the `effort` of a turn. Both are internal log formats of those tools and can change.
+
+## Status animations
+
+`assets/status/` holds the scenes for the large icon and `assets/icons/` the badges for the small one. The layered Aseprite files are in `assets/source/`. Export scenes at 4x (512x512) and badges at 8x (256x256), looping forever. Aseprite labels an opaque GIF `GIF87a` although it contains `GIF89a` blocks; change the first six bytes to `GIF89a`. `src/presence-format.test.ts` checks that every status has both files and that they loop.
 
 ## Plugin page images
 
@@ -71,21 +77,21 @@ Record results separately for Windows, macOS, and Linux. Automated checks do not
 1. Stop older presence providers. Load and approve the snapshot, then enable the plugin.
 2. Confirm presence starts with an active workspace without opening a panel or making agent tool calls.
 3. Click RPC to pause and resume. Check its label, tooltip, and the returned Discord activity.
-4. Toggle the adjacent Incognito control in both directions. Check `📁 Private Project`, the hidden repository button, and the agent/model icon in both modes.
+4. Toggle the adjacent Incognito control in both directions. Check `📁 Private Project`, the hidden repository button, and the status icons and model tooltip in both modes.
 5. Change Incognito while paused. Confirm it stays paused and applies the new privacy choice on resume. Change it in Settings and check that the status-bar label stays synchronized.
 6. Switch workspaces and agents. Include an idle agent, multiple open panes, and Oh My Pi. Change OMP's model before another reply and check the tooltip on the next poll.
 7. Close and reopen Discord. Check automatic recovery on a later poll. Close and reopen Orca, then check automatic plugin startup.
 8. Disable or uninstall the plugin. Check that its activity, worker, and CLI child exit. Re-enable it and check startup again.
 9. On macOS, check main and Helper app paths. On Linux, check AppImage paths and each Discord packaging variant you actually use, including Snap or Flatpak where applicable.
-10. Check public image rendering separately from payload acceptance, including the Orca fallback icon for an agent with no entry. If needed, upload artwork with the matching keys and enable `useUploadedArt` for that Discord application.
+10. Check public image rendering separately from payload acceptance, including each status scene and badge, which must animate in Discord desktop. If needed, upload artwork with the matching keys and enable `useUploadedArt` for that Discord application.
 11. Check the card in Discord desktop and mobile: the `📁` line, status on line 1 in a narrow popout, truncation of a long or non-ASCII folder name, and the icon tooltip (hover is not available on mobile, so nothing essential may depend on it).
-12. Run an agent id the plugin has no entry for. Check the generated name, the fallback icon, a single log line, and that an `agents` entry in `config.json` takes effect after a plugin reload.
+12. Run an agent id the plugin has no entry for. Check the generated name, the status icons, a single log line, and that an `agents` entry in `config.json` takes effect after a plugin reload.
 
 Empty-presence acceptance:
 
 1. Use only one provider. Open Orca with no active workspace, enable RPC, and inspect a Discord profile. Expect Playing Orca with an elapsed timer and no project or agent details.
 2. Open a workspace without agents, including one containing only a plain terminal. Expect the same bare activity in normal and Incognito modes.
-3. Start an agent, let it become idle, then close its pane. Expect the existing rich card, then Idle, then bare Playing Orca. Old project, model, branch, custom artwork and repository data must disappear.
+3. Start an agent, let it become idle, then close its pane. Expect the existing rich card, then Your turn, Idle after 2 minutes, then bare Playing Orca. Old project, model, branch, custom artwork and repository data must disappear.
 4. Note the elapsed time, leave the workspace, then return to an agent. Expect the timer to continue from the same start in every view, including the empty interval.
 5. Restart Discord while Orca remains empty. Expect automatic republishing after reconnect.
 6. Pause RPC while empty. Expect no activity until resumed. Disable the plugin and close Orca in separate checks; each must remove the activity.
@@ -93,13 +99,13 @@ Empty-presence acceptance:
 
 Global agent and workspace count acceptance:
 
-1. Open two workspaces. In A, run one agent and keep an idle agent open; in B, run one agent. Select A. Expect the featured A agent, A folder/model/repository, 3 agents and 2 workspaces, with Working status when A is working.
-2. Select B without changing workers. Expect B identity, model artwork/tooltip and repository, with the same totals and timer. No +N suffix appears.
-3. Make A's agent idle while keeping B open. Line 1 status switches to Idle while totals remain 3 agents and 2 workspaces.
+1. Open two workspaces. In A, run one agent and keep an idle agent open; in B, run one agent. Select A. Expect the featured A agent, A folder/model/repository, 3 agents and 2 workspaces, with Working or Thinking status when A is working.
+2. Select B without changing workers. Expect B identity, model tooltip and repository, with the same totals and timer. No +N suffix appears.
+3. Make A's agent idle while keeping B open. Line 1 status switches to Your turn, then Idle, while totals remain 3 agents and 2 workspaces.
 4. Close all agents in B. Expect the totals to update to 2 agents and 1 workspace.
 5. Close the selected workspace's last agent; expect the existing bare Playing Orca with its continuing timer.
 6. Toggle Incognito, pause/resume, and restart Discord. Check counts, selected identity and clock behavior; private folder/branch/repository data must stay hidden.
-7. Repeat the count and selection checks with the headless daemon as the only provider. Its text matches the plugin; its agent/model remains on the large icon and branch on the small icon.
+7. Repeat the count and selection checks with the headless daemon as the only provider. Its text matches the plugin; its model tooltip is on the large icon and the branch tooltip on the small icon.
 8. Check long project/custom agent names and Unicode in desktop/mobile Discord. Totals must survive text clipping, with no split emoji or rejected activity.
 
 Record client/platform versions and observed outcomes. A mock IPC acknowledgement is not a substitute for the visible Discord check.

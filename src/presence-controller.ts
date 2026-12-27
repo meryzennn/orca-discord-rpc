@@ -1,3 +1,4 @@
+import type { AgentStatus } from './presence-format.ts'
 import { buildActivity, type PresenceActivity, type PresenceInput } from './presence.ts'
 
 export type PresenceState = {
@@ -10,8 +11,8 @@ export type PresenceState = {
   runningAgentCount: number
   /** Workspaces containing at least one working agent, across the snapshot. */
   activeWorkspaceCount: number
-  /** False when the featured agent is between turns. */
-  agentActive?: boolean
+  /** What the featured agent is doing; working when absent. */
+  status?: AgentStatus
   /** Shown as the branch icon's tooltip. */
   branchName: string | null
   repoUrl?: string | null
@@ -87,7 +88,7 @@ export function createPresenceController(deps: PresenceControllerDeps): Presence
         model: state.model ?? null,
         count: state.runningAgentCount,
         workspaces: state.activeWorkspaceCount,
-        active: state.agentActive !== false,
+        status: state.status ?? null,
         branch: state.branchName,
         repo: state.repoUrl ?? null
       })
@@ -102,7 +103,7 @@ export function createPresenceController(deps: PresenceControllerDeps): Presence
         model: state.model ?? null,
         runningAgentCount: state.runningAgentCount,
         activeWorkspaceCount: state.activeWorkspaceCount,
-        agentActive: state.agentActive,
+        status: state.status,
         branchName: state.branchName,
         repoUrl: state.repoUrl ?? null,
         startedAt,

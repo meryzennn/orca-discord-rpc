@@ -295,104 +295,174 @@ function createDiscordIpcClient(clientId, paths = defaultPaths()) {
 
 // config/agents.json
 var agents_default = {
-  fallback: {
-    asset: "orca",
-    imageUrl: "https://www.google.com/s2/favicons?domain=onorca.dev&sz=256"
+  orcaIcon: {
+    asset: "orca"
   },
   branchIcon: {
-    asset: "git-branch",
-    imageUrl: "https://www.google.com/s2/favicons?domain=git-scm.com&sz=128"
+    asset: "git-branch"
   },
   agents: {
     claude: {
       name: "Claude",
       asset: "claude",
-      imageUrl: "https://raw.githubusercontent.com/lobehub/lobe-icons/master/packages/static-png/dark/claude-color.png",
       modelResolver: "claude"
     },
     "claude-agent-teams": {
       name: "Claude",
       asset: "claude",
-      imageUrl: "https://raw.githubusercontent.com/lobehub/lobe-icons/master/packages/static-png/dark/claude-color.png",
       modelResolver: "claude"
     },
     codex: {
       name: "Codex",
       asset: "codex",
-      imageUrl: "https://www.google.com/s2/favicons?domain=openai.com&sz=256",
       modelResolver: "codex"
     },
     omp: {
       name: "Oh My Pi",
       asset: "omp",
-      imageUrl: "https://raw.githubusercontent.com/can1357/oh-my-pi/75e7801e247d4e3263439d4cc08ccad60dc64bdd/packages/collab-web/public/favicon-512x512.png",
       modelResolver: "omp"
     },
     antigravity: {
       name: "Antigravity",
       asset: "agy",
-      imageUrl: "https://www.google.com/s2/favicons?domain=antigravity.google&sz=256",
       modelResolver: "antigravity"
     },
     agy: {
       name: "Antigravity",
       asset: "agy",
-      imageUrl: "https://www.google.com/s2/favicons?domain=antigravity.google&sz=256",
       modelResolver: "antigravity"
     },
     opencode: {
       name: "OpenCode",
-      asset: "opencode",
-      imageUrl: "https://www.google.com/s2/favicons?domain=opencode.ai&sz=256"
+      asset: "opencode"
     },
     opencode2: {
       name: "OpenCode",
-      asset: "opencode",
-      imageUrl: "https://www.google.com/s2/favicons?domain=opencode.ai&sz=256"
+      asset: "opencode"
     },
     "command-code": {
       name: "Command Code",
-      asset: "commandcode",
-      imageUrl: "https://www.google.com/s2/favicons?domain=commandcode.ai&sz=256"
+      asset: "commandcode"
     },
     dsh: {
-      asset: "deepsek-harnnes",
-      imageUrl: "https://www.google.com/s2/favicons?domain=deepseek.com&sz=256"
+      name: "DeepSeek Harness",
+      asset: "deepsek-harnnes"
     },
     grok: {
-      asset: "grock",
-      imageUrl: "https://www.google.com/s2/favicons?domain=x.ai&sz=256"
+      name: "Grok",
+      asset: "grock"
     },
     hermes: {
-      asset: "hermes",
-      imageUrl: "https://www.google.com/s2/favicons?domain=hermes.nousresearch.com&sz=256"
+      name: "Hermes",
+      asset: "hermes"
     },
     cursor: {
-      imageUrl: "https://www.google.com/s2/favicons?domain=cursor.com&sz=256"
+      name: "Cursor"
     },
     gemini: {
-      imageUrl: "https://www.google.com/s2/favicons?domain=gemini.google.com&sz=256"
+      name: "Gemini"
     },
     copilot: {
-      imageUrl: "https://www.google.com/s2/favicons?domain=github.com&sz=256"
+      name: "GitHub Copilot"
     },
     amp: {
-      imageUrl: "https://www.google.com/s2/favicons?domain=ampcode.com&sz=256"
+      name: "Amp"
     },
     aider: {
-      imageUrl: "https://www.google.com/s2/favicons?domain=aider.chat&sz=256"
+      name: "Aider"
     },
     goose: {
-      imageUrl: "https://www.google.com/s2/favicons?domain=block.github.io&sz=256"
+      name: "Goose"
     },
     devin: {
-      imageUrl: "https://www.google.com/s2/favicons?domain=devin.ai&sz=256"
+      name: "Devin"
     },
     kimi: {
-      imageUrl: "https://www.google.com/s2/favicons?domain=kimi.moonshot.cn&sz=256"
+      name: "Kimi"
     },
     "qwen-code": {
       name: "Qwen Code"
+    },
+    codebuddy: {
+      name: "CodeBuddy"
+    },
+    openclaude: {
+      name: "OpenClaude"
+    },
+    ante: {
+      name: "Ante"
+    },
+    trae: {
+      name: "Trae"
+    },
+    muse: {
+      name: "Muse"
+    },
+    reasonix: {
+      name: "Reasonix"
+    },
+    zcode: {
+      name: "ZCode"
+    },
+    autohand: {
+      name: "Autohand Code"
+    },
+    "mimo-code": {
+      name: "MiMo Code"
+    },
+    "minimax-code": {
+      name: "MiniMax Code"
+    },
+    pi: {
+      name: "Pi"
+    },
+    "prime-agent": {
+      name: "Prime Agent"
+    },
+    qoder: {
+      name: "Qoder CLI"
+    },
+    "qoder-cn": {
+      name: "Qoder CLI China"
+    },
+    kilo: {
+      name: "Kilocode"
+    },
+    kiro: {
+      name: "Kiro"
+    },
+    crush: {
+      name: "Charm"
+    },
+    aug: {
+      name: "Auggie"
+    },
+    cline: {
+      name: "Cline"
+    },
+    codebuff: {
+      name: "Codebuff"
+    },
+    freebuff: {
+      name: "Freebuff"
+    },
+    continue: {
+      name: "Continue"
+    },
+    droid: {
+      name: "Droid"
+    },
+    "mistral-vibe": {
+      name: "Mistral Vibe"
+    },
+    rovo: {
+      name: "Rovo Dev"
+    },
+    openclaw: {
+      name: "OpenClaw"
+    },
+    jcode: {
+      name: "Jcode"
     }
   }
 };
@@ -465,7 +535,7 @@ function createAgentRegistry(options = {}) {
       if (entry === void 0) {
         noteOnce(
           `unknown:${id}`,
-          `Unknown agent id ${JSON.stringify(id.slice(0, 64))}: using a generated name and the fallback icon. Add it under "agents" in config.json to set a name, image and model resolver.`
+          `Unknown agent id ${JSON.stringify(id.slice(0, 64))}: using a generated name. Add it under "agents" in config.json to set a name, image and model resolver.`
         );
         return { id, name: prettifyAgentId(id), asset: null, imageUrl: null, modelResolver: null, known: false };
       }
@@ -478,7 +548,7 @@ function createAgentRegistry(options = {}) {
         known: true
       };
     },
-    fallbackIcon: file.fallback,
+    orcaIcon: file.orcaIcon,
     branchIcon: file.branchIcon,
     noteOnce
   };
@@ -551,17 +621,17 @@ function newestWorkspaceSession(sessions, worktreePath, layout) {
   }
   return null;
 }
-function readLastModel(path, parse) {
+function readLastModel(path, parse, from = 0) {
   const fd = openSync(path, "r");
   try {
     const size = fstatSync(fd).size;
-    const buffer = Buffer.alloc(Math.min(size, TAIL_BYTES));
-    let position = Math.max(0, size - TAIL_BYTES);
+    const buffer = Buffer.alloc(Math.min(size - from, TAIL_BYTES));
+    let position = Math.max(from, size - TAIL_BYTES);
     while (true) {
       const read = readSync(fd, buffer, 0, Math.min(buffer.length, size - position), position);
       const model = parse(buffer.toString("utf8", 0, read));
-      if (model !== null || position === 0) return model;
-      position = Math.max(0, position - TAIL_BYTES + MODEL_OVERLAP_BYTES);
+      if (model !== null || position === from) return model;
+      position = Math.max(from, position - TAIL_BYTES + MODEL_OVERLAP_BYTES);
     }
   } finally {
     closeSync(fd);
@@ -666,7 +736,7 @@ function newestAntigravityModel(agyHome, worktreePath) {
 var resolveAntigravityModel = (worktreePath, sources) => newestAntigravityModel(nonEmpty(sources.env("ANTIGRAVITY_HOME")) ?? join2(sources.home, ".gemini", "antigravity-cli"), worktreePath);
 
 // src/model-resolvers/claude.ts
-import { existsSync as existsSync4, readdirSync as readdirSync2 } from "node:fs";
+import { existsSync as existsSync4, readdirSync as readdirSync2, statSync as statSync2 } from "node:fs";
 import { join as join3 } from "node:path";
 function claudeProjectSlug(path) {
   return path.replace(/[^A-Za-z0-9]/g, "-");
@@ -682,16 +752,36 @@ function newestClaudeSession(claudeHome, worktreePath) {
   );
   return newestOf(files);
 }
+var sessionFor = (worktreePath, sources) => newestClaudeSession(nonEmpty(sources.env("CLAUDE_CONFIG_DIR")) ?? join3(sources.home, ".claude"), worktreePath);
 var resolveClaudeModel = (worktreePath, sources) => {
-  const log = newestClaudeSession(nonEmpty(sources.env("CLAUDE_CONFIG_DIR")) ?? join3(sources.home, ".claude"), worktreePath);
+  const log = sessionFor(worktreePath, sources);
   return log === null ? null : readLastModel(log, lastModelIn);
+};
+var ULTRA_MARKER = /"attachment":\{"type":"ultra_effort_(enter|exit)"/g;
+var lastUltraMarkerIn = (text) => [...text.matchAll(ULTRA_MARKER)].at(-1)?.[1] ?? null;
+var scanned = null;
+var resolveClaudeMode = (worktreePath, sources) => {
+  const log = sessionFor(worktreePath, sources);
+  if (log === null) return null;
+  const { size } = statSync2(log);
+  const known = scanned?.log === log && scanned.size <= size ? scanned : null;
+  const marker = readLastModel(log, lastUltraMarkerIn, known ? Math.max(0, known.size - MODEL_OVERLAP_BYTES) : 0) ?? known?.marker ?? null;
+  scanned = { log, size, marker };
+  return marker === "enter" ? "ultracode" : null;
 };
 
 // src/model-resolvers/codex.ts
 import { join as join4 } from "node:path";
+var sessionFor2 = (worktreePath, sources) => newestWorkspaceSession(join4(nonEmpty(sources.env("CODEX_HOME")) ?? join4(sources.home, ".codex"), "sessions"), worktreePath, "codex");
+var EFFORT_FIELD = /"effort":"([^"]+)"/g;
+var lastEffortIn = (text) => [...text.matchAll(EFFORT_FIELD)].at(-1)?.[1] ?? null;
+var resolveCodexMode = (worktreePath, sources) => {
+  const log = sessionFor2(worktreePath, sources);
+  const effort = log === null ? null : readLastModel(log, lastEffortIn);
+  return effort === "ultra" || effort === "persistent" ? effort : null;
+};
 var resolveCodexModel = (worktreePath, sources) => {
-  const codexHome = nonEmpty(sources.env("CODEX_HOME")) ?? join4(sources.home, ".codex");
-  const log = newestWorkspaceSession(join4(codexHome, "sessions"), worktreePath, "codex");
+  const log = sessionFor2(worktreePath, sources);
   return log === null ? null : readLastModel(log, lastModelIn);
 };
 
@@ -728,8 +818,12 @@ var MODEL_RESOLVERS = {
   omp: resolveOmpModel,
   antigravity: resolveAntigravityModel
 };
+var MODE_RESOLVERS = { claude: resolveClaudeMode, codex: resolveCodexMode };
 function modelResolverFor(id) {
   return Object.hasOwn(MODEL_RESOLVERS, id) ? MODEL_RESOLVERS[id] ?? null : null;
+}
+function modeResolverFor(id) {
+  return Object.hasOwn(MODE_RESOLVERS, id) ? MODE_RESOLVERS[id] ?? null : null;
 }
 
 // src/agent-model.ts
@@ -759,6 +853,15 @@ function findAgentModel(agentType, worktreePath, sources = defaultSources, regis
       `model:${agentType}:${code}`,
       `Model lookup for agent ${JSON.stringify(agentType.slice(0, 64))} failed (${code}); showing the agent name instead.`
     );
+    return null;
+  }
+}
+function findAgentMode(agentType, worktreePath, sources = defaultSources, registry = builtinRegistry) {
+  if (!agentType || !worktreePath) return null;
+  const { modelResolver } = registry.resolve(agentType);
+  try {
+    return modelResolver === null ? null : modeResolverFor(modelResolver)?.(worktreePath, sources) ?? null;
+  } catch {
     return null;
   }
 }
@@ -1101,6 +1204,15 @@ function activityCounts(worktrees) {
   return { runningAgentCount, activeWorkspaceCount };
 }
 
+// src/agent-status.ts
+var YOUR_TURN_MS = 2 * 6e4;
+function agentStatus(agent, mode = null, now = Date.now()) {
+  if (agent?.state === "blocked" || agent?.state === "waiting") return "waiting";
+  if (agent?.state === "working") return mode ?? (agent.toolName ? "working" : "thinking");
+  if (agent?.state === "done" && now - (agent.stateStartedAt ?? 0) < YOUR_TURN_MS) return "waiting";
+  return "idle";
+}
+
 // src/orca-reader.ts
 var ORCA_TIMEOUT_MS = 1e4;
 var ORCA_COMMAND = process.platform === "win32" ? "orca.exe" : "orca";
@@ -1145,7 +1257,7 @@ ${diagnostics.join("\n")}`;
     );
   });
 }
-async function readPresenceState(runWorktreePs = runOrcaWorktreePs, resolveRepoUrl, findModel = findAgentModel) {
+async function readPresenceState(runWorktreePs = runOrcaWorktreePs, resolveRepoUrl, findModel = findAgentModel, findMode = findAgentMode) {
   const worktrees = parseWorktreePs(await runWorktreePs());
   if (worktrees === null) return null;
   const active = selectActiveWorktree(worktrees);
@@ -1158,7 +1270,7 @@ async function readPresenceState(runWorktreePs = runOrcaWorktreePs, resolveRepoU
     agentType,
     model: agentType === null ? null : findModel(agentType, path),
     ...activityCounts(worktrees),
-    agentActive: featured?.state === "working",
+    status: agentStatus(featured, featured?.state === "working" ? findMode(agentType, path) : null),
     branchName: branchNameFor(active),
     ...resolveRepoUrl ? { repoUrl: path ? await resolveRepoUrl(path) : null } : {}
   };
@@ -1223,8 +1335,16 @@ var presence_format_default = {
   separator: " \xB7 ",
   agentOne: "agent",
   agentMany: "agents",
-  working: "Working",
-  idle: "Idle",
+  statuses: {
+    working: { label: "Working", art: "working" },
+    thinking: { label: "Thinking", art: "thinking" },
+    waiting: { label: "Your turn", art: "waiting" },
+    idle: { label: "Idle", art: "idle" },
+    ultracode: { label: "Ultracode", art: "ultracode" },
+    ultra: { label: "Ultra", art: "ultracode" },
+    persistent: { label: "Persistent", art: "persistent" }
+  },
+  artBaseUrl: "https://raw.githubusercontent.com/meryzennn/orca-discord-rpc/v0.5.0/assets",
   workspaceOne: "workspace",
   workspaceMany: "workspaces",
   privateProject: "Private Project",
@@ -1234,6 +1354,10 @@ var presence_format_default = {
 
 // src/presence-format.ts
 var FORMAT = presence_format_default;
+function statusArt(status) {
+  const { art } = FORMAT.statuses[status];
+  return { scene: `${FORMAT.artBaseUrl}/status/${art}.gif`, badge: `${FORMAT.artBaseUrl}/icons/${art}.gif` };
+}
 var FIELD_LIMIT = 128;
 var FOLDER_LIMIT = 100;
 var FIELD_MIN = 2;
@@ -1262,7 +1386,7 @@ function composeText(input) {
   }
   const count = countOf(input.runningAgentCount);
   const workspaces = countOf(input.activeWorkspaceCount);
-  const status = input.agentActive === false ? FORMAT.idle : FORMAT.working;
+  const status = FORMAT.statuses[input.status ?? "working"].label;
   const agentCount = `${count} ${count === 1 ? FORMAT.agentOne : FORMAT.agentMany}`;
   const agentSuffix = `${FORMAT.separator}${agentCount}${FORMAT.separator}${status}`;
   const agent = field(clip(normalizeText(input.agentName), FIELD_LIMIT));
@@ -1288,14 +1412,20 @@ function buildActivity(input) {
     runningAgentCount: input.runningAgentCount,
     activeWorkspaceCount: input.activeWorkspaceCount,
     ...input.incognito !== void 0 ? { incognito: input.incognito } : {},
-    ...input.agentActive !== void 0 ? { agentActive: input.agentActive } : {},
+    ...input.status !== void 0 ? { status: input.status } : {},
     ...input.model !== void 0 ? { model: input.model } : {}
   });
   if (agent === null) return { details: text.details, state: text.state, startTimestamp: input.startedAt };
   const branchText = clip(normalizeText(input.incognito ? null : input.branchName), FIELD_LIMIT) || FORMAT.branchFallback;
-  const branchArt = uploaded ? { smallImageKey: registry.branchIcon.asset, smallImageText: branchText } : { smallImageUrl: registry.branchIcon.imageUrl, smallImageText: branchText };
-  const image = (uploaded ? agent.asset : null) ?? agent.imageUrl;
-  const agentArt = uploaded ? { largeImageKey: image ?? registry.fallbackIcon.asset, largeImageText: text.iconText } : image !== null ? { largeImageUrl: image, largeImageText: text.iconText } : { largeImageKey: registry.fallbackIcon.asset, largeImageText: text.iconText };
+  const art = statusArt(input.status ?? "working");
+  const branchArt = {
+    ...uploaded ? { smallImageKey: registry.branchIcon.asset } : { smallImageUrl: art.badge },
+    smallImageText: branchText
+  };
+  const agentArt = {
+    ...uploaded && agent.asset ? { largeImageKey: agent.asset } : { largeImageUrl: agent.imageUrl ?? art.scene },
+    largeImageText: text.iconText
+  };
   return {
     details: text.details,
     state: text.state,
@@ -1340,7 +1470,7 @@ function createPresenceController(deps) {
         model: state.model ?? null,
         count: state.runningAgentCount,
         workspaces: state.activeWorkspaceCount,
-        active: state.agentActive !== false,
+        status: state.status ?? null,
         branch: state.branchName,
         repo: state.repoUrl ?? null
       });
@@ -1354,7 +1484,7 @@ function createPresenceController(deps) {
         model: state.model ?? null,
         runningAgentCount: state.runningAgentCount,
         activeWorkspaceCount: state.activeWorkspaceCount,
-        agentActive: state.agentActive,
+        status: state.status,
         branchName: state.branchName,
         repoUrl: state.repoUrl ?? null,
         startedAt,
@@ -1437,7 +1567,8 @@ function createPresenceRuntime(options) {
     readState: () => readPresenceState(
       void 0,
       void 0,
-      (agentType, path) => findAgentModel(agentType, path, void 0, registry)
+      (agentType, path) => findAgentModel(agentType, path, void 0, registry),
+      (agentType, path) => findAgentMode(agentType, path, void 0, registry)
     ),
     apply: (activity) => discord.apply(activity),
     clear: () => discord.clear(),
@@ -1565,21 +1696,20 @@ function buildPluginActivity(input) {
     runningAgentCount: input.runningAgentCount,
     activeWorkspaceCount: input.activeWorkspaceCount,
     ...input.incognito !== void 0 ? { incognito: input.incognito } : {},
-    ...input.agentActive !== void 0 ? { agentActive: input.agentActive } : {},
+    ...input.status !== void 0 ? { status: input.status } : {},
     ...input.model !== void 0 ? { model: input.model } : {}
   });
   if (agent === null) return { details: text.details, state: text.state, startTimestamp: input.startedAt };
+  const art = statusArt(input.status ?? "working");
   const activity = {
     details: text.details,
     state: text.state,
     startTimestamp: input.startedAt,
     largeImageText: FORMAT.brand,
-    ...uploaded ? { largeImageKey: registry.fallbackIcon.asset } : {}
+    ...uploaded ? { largeImageKey: registry.orcaIcon.asset } : { largeImageUrl: art.scene }
   };
   if (uploaded && agent.asset) activity.smallImageKey = agent.asset;
-  else if (agent.imageUrl) activity.smallImageUrl = agent.imageUrl;
-  else if (uploaded) activity.smallImageKey = registry.fallbackIcon.asset;
-  else activity.smallImageUrl = registry.fallbackIcon.imageUrl;
+  else activity.smallImageUrl = agent.imageUrl ?? art.badge;
   activity.smallImageText = text.iconText;
   if (!input.incognito) {
     const repoUrl = sanitizeRepoWebUrl(input.repoUrl);
@@ -1911,7 +2041,8 @@ async function activate(orca) {
     readState: () => readPresenceState(
       () => runOrcaWorktreePs(process.execPath, cliArgs, signal),
       (path) => readRepoUrl(path, signal),
-      (agentType, path) => findAgentModel(agentType, path, void 0, registry)
+      (agentType, path) => findAgentModel(agentType, path, void 0, registry),
+      (agentType, path) => findAgentMode(agentType, path, void 0, registry)
     ),
     transport: createDiscordPresence(config.clientId, (clientId) => createDiscordIpcClient(clientId, paths))
   }), () => updateInstalledPlugin(process.execPath, cliArgs));

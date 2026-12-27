@@ -33,7 +33,7 @@ it('logs an unknown agent once across many polls and still publishes a named car
   assert.match(logs[0]!, /new-agent/)
   for (const activity of applied) {
     assert.match(activity.details, /^New Agent/)
-    assert.equal(activity.smallImageUrl, 'https://www.google.com/s2/favicons?domain=onorca.dev&sz=256')
+    assert.match(activity.smallImageUrl ?? '', /\/icons\/thinking\.gif$/)
     assert.equal(activity.smallImageText, 'New Agent')
   }
 })

@@ -1,102 +1,172 @@
 {
-  "fallback": {
-    "asset": "orca",
-    "imageUrl": "https://www.google.com/s2/favicons?domain=onorca.dev&sz=256"
+  "orcaIcon": {
+    "asset": "orca"
   },
   "branchIcon": {
-    "asset": "git-branch",
-    "imageUrl": "https://www.google.com/s2/favicons?domain=git-scm.com&sz=128"
+    "asset": "git-branch"
   },
   "agents": {
     "claude": {
       "name": "Claude",
       "asset": "claude",
-      "imageUrl": "https://raw.githubusercontent.com/lobehub/lobe-icons/master/packages/static-png/dark/claude-color.png",
       "modelResolver": "claude"
     },
     "claude-agent-teams": {
       "name": "Claude",
       "asset": "claude",
-      "imageUrl": "https://raw.githubusercontent.com/lobehub/lobe-icons/master/packages/static-png/dark/claude-color.png",
       "modelResolver": "claude"
     },
     "codex": {
       "name": "Codex",
       "asset": "codex",
-      "imageUrl": "https://www.google.com/s2/favicons?domain=openai.com&sz=256",
       "modelResolver": "codex"
     },
     "omp": {
       "name": "Oh My Pi",
       "asset": "omp",
-      "imageUrl": "https://raw.githubusercontent.com/can1357/oh-my-pi/75e7801e247d4e3263439d4cc08ccad60dc64bdd/packages/collab-web/public/favicon-512x512.png",
       "modelResolver": "omp"
     },
     "antigravity": {
       "name": "Antigravity",
       "asset": "agy",
-      "imageUrl": "https://www.google.com/s2/favicons?domain=antigravity.google&sz=256",
       "modelResolver": "antigravity"
     },
     "agy": {
       "name": "Antigravity",
       "asset": "agy",
-      "imageUrl": "https://www.google.com/s2/favicons?domain=antigravity.google&sz=256",
       "modelResolver": "antigravity"
     },
     "opencode": {
       "name": "OpenCode",
-      "asset": "opencode",
-      "imageUrl": "https://www.google.com/s2/favicons?domain=opencode.ai&sz=256"
+      "asset": "opencode"
     },
     "opencode2": {
       "name": "OpenCode",
-      "asset": "opencode",
-      "imageUrl": "https://www.google.com/s2/favicons?domain=opencode.ai&sz=256"
+      "asset": "opencode"
     },
     "command-code": {
       "name": "Command Code",
-      "asset": "commandcode",
-      "imageUrl": "https://www.google.com/s2/favicons?domain=commandcode.ai&sz=256"
+      "asset": "commandcode"
     },
     "dsh": {
-      "asset": "deepsek-harnnes",
-      "imageUrl": "https://www.google.com/s2/favicons?domain=deepseek.com&sz=256"
+      "name": "DeepSeek Harness",
+      "asset": "deepsek-harnnes"
     },
     "grok": {
-      "asset": "grock",
-      "imageUrl": "https://www.google.com/s2/favicons?domain=x.ai&sz=256"
+      "name": "Grok",
+      "asset": "grock"
     },
     "hermes": {
-      "asset": "hermes",
-      "imageUrl": "https://www.google.com/s2/favicons?domain=hermes.nousresearch.com&sz=256"
+      "name": "Hermes",
+      "asset": "hermes"
     },
     "cursor": {
-      "imageUrl": "https://www.google.com/s2/favicons?domain=cursor.com&sz=256"
+      "name": "Cursor"
     },
     "gemini": {
-      "imageUrl": "https://www.google.com/s2/favicons?domain=gemini.google.com&sz=256"
+      "name": "Gemini"
     },
     "copilot": {
-      "imageUrl": "https://www.google.com/s2/favicons?domain=github.com&sz=256"
+      "name": "GitHub Copilot"
     },
     "amp": {
-      "imageUrl": "https://www.google.com/s2/favicons?domain=ampcode.com&sz=256"
+      "name": "Amp"
     },
     "aider": {
-      "imageUrl": "https://www.google.com/s2/favicons?domain=aider.chat&sz=256"
+      "name": "Aider"
     },
     "goose": {
-      "imageUrl": "https://www.google.com/s2/favicons?domain=block.github.io&sz=256"
+      "name": "Goose"
     },
     "devin": {
-      "imageUrl": "https://www.google.com/s2/favicons?domain=devin.ai&sz=256"
+      "name": "Devin"
     },
     "kimi": {
-      "imageUrl": "https://www.google.com/s2/favicons?domain=kimi.moonshot.cn&sz=256"
+      "name": "Kimi"
     },
     "qwen-code": {
       "name": "Qwen Code"
+    },
+    "codebuddy": {
+      "name": "CodeBuddy"
+    },
+    "openclaude": {
+      "name": "OpenClaude"
+    },
+    "ante": {
+      "name": "Ante"
+    },
+    "trae": {
+      "name": "Trae"
+    },
+    "muse": {
+      "name": "Muse"
+    },
+    "reasonix": {
+      "name": "Reasonix"
+    },
+    "zcode": {
+      "name": "ZCode"
+    },
+    "autohand": {
+      "name": "Autohand Code"
+    },
+    "mimo-code": {
+      "name": "MiMo Code"
+    },
+    "minimax-code": {
+      "name": "MiniMax Code"
+    },
+    "pi": {
+      "name": "Pi"
+    },
+    "prime-agent": {
+      "name": "Prime Agent"
+    },
+    "qoder": {
+      "name": "Qoder CLI"
+    },
+    "qoder-cn": {
+      "name": "Qoder CLI China"
+    },
+    "kilo": {
+      "name": "Kilocode"
+    },
+    "kiro": {
+      "name": "Kiro"
+    },
+    "crush": {
+      "name": "Charm"
+    },
+    "aug": {
+      "name": "Auggie"
+    },
+    "cline": {
+      "name": "Cline"
+    },
+    "codebuff": {
+      "name": "Codebuff"
+    },
+    "freebuff": {
+      "name": "Freebuff"
+    },
+    "continue": {
+      "name": "Continue"
+    },
+    "droid": {
+      "name": "Droid"
+    },
+    "mistral-vibe": {
+      "name": "Mistral Vibe"
+    },
+    "rovo": {
+      "name": "Rovo Dev"
+    },
+    "openclaw": {
+      "name": "OpenClaw"
+    },
+    "jcode": {
+      "name": "Jcode"
     }
   }
 }
