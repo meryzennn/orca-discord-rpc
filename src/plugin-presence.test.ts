@@ -7,7 +7,7 @@ const base = {
   projectName: 'sample', agentType: 'claude', runningAgentCount: 2, activeWorkspaceCount: 1,
   branchName: 'feature/work', startedAt: new Date('2026-11-06T00:00:00Z'), useUploadedArt: true
 }
-const ART = 'https://raw.githubusercontent.com/meryzennn/orca-discord-rpc/v0.5.0/assets'
+const ART = 'https://raw.githubusercontent.com/meryzennn/orca-discord-rpc/v0.7.0/assets'
 /** With the u flag this matches only an unpaired surrogate, i.e. a character cut in half. */
 const LONE_SURROGATE = /[\uD800-\uDFFF]/u
 

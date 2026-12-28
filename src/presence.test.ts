@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { buildActivity } from './presence.ts'
 
 const startedAt = new Date('2026-10-05T00:00:00.000Z')
-const ART = 'https://raw.githubusercontent.com/meryzennn/orca-discord-rpc/v0.5.0/assets'
+const ART = 'https://raw.githubusercontent.com/meryzennn/orca-discord-rpc/v0.7.0/assets'
 
 describe('buildActivity (daemon layout)', () => {
   it('keeps the application presence and session timer when no agent is open', () => {
