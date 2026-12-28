@@ -1494,7 +1494,7 @@ var presence_format_default = {
     ultra: { label: "Ultra", art: "ultracode" },
     persistent: { label: "Persistent", art: "persistent" }
   },
-  artBaseUrl: "https://raw.githubusercontent.com/meryzennn/orca-discord-rpc/v0.5.0/assets",
+  artBaseUrl: "https://raw.githubusercontent.com/meryzennn/orca-discord-rpc/v0.7.0/assets",
   workspaceOne: "workspace",
   workspaceMany: "workspaces",
   sessionPrefix: "This session: ",
